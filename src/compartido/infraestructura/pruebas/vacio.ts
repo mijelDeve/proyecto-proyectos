@@ -1,2 +1,2 @@
-// Sustituye a `server-only` en las pruebas de integración, que corren fuera de Next.js.
+// Sustituye a `server-only` donde el código corre fuera de Next.js: pruebas de integración y drizzle-kit.
 export {};

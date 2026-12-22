@@ -10,8 +10,10 @@ import type { DependenciasDeProyectos } from '@/modulos/proyectos/aplicacion/dep
 import * as casosDeFases from '@/modulos/proyectos/aplicacion/fases';
 import * as casosDeProyectos from '@/modulos/proyectos/aplicacion/proyectos';
 import * as casosDeTareas from '@/modulos/proyectos/aplicacion/tareas';
+import * as cronograma from '@/modulos/proyectos/aplicacion/cronograma';
 import { DirectorioDrizzleDeClientes } from '@/modulos/proyectos/infraestructura/directorio-de-clientes';
 import {
+  RepositorioDrizzleDeDependencias,
   RepositorioDrizzleDeFases,
   RepositorioDrizzleDeProyectos,
   RepositorioDrizzleDeTareas,
@@ -36,6 +38,7 @@ const dependenciasDeProyectos = (): DependenciasDeProyectos => {
     proyectos: new RepositorioDrizzleDeProyectos(bd),
     fases: new RepositorioDrizzleDeFases(bd),
     tareas: new RepositorioDrizzleDeTareas(bd),
+    dependencias: new RepositorioDrizzleDeDependencias(bd),
     clientes: new DirectorioDrizzleDeClientes(bd),
     reloj: reloj(),
     nuevoId: nuevoUuid,
@@ -70,8 +73,10 @@ export const proyectos = enlazar(dependenciasDeProyectos, {
   ...casosDeProyectos,
   ...casosDeFases,
   ...casosDeTareas,
+  ...cronograma,
   listarProyectos: consultasDeProyectos.listarProyectos,
   obtenerDetalleDeProyecto: consultasDeProyectos.obtenerDetalleDeProyecto,
   obtenerPanelDeHoy: consultasDeProyectos.obtenerPanelDeHoy,
   proyectosDeCliente: consultasDeProyectos.proyectosDeCliente,
+  obtenerLineaDeTiempo: consultasDeProyectos.obtenerLineaDeTiempo,
 });

@@ -4,20 +4,24 @@ import { listarProyectos, obtenerDetalleDeProyecto, obtenerPanelDeHoy } from './
 import type { DependenciasDeProyectos } from './dependencias';
 import { agregarFase, archivarFase, moverFase } from './fases';
 import { actualizarProyecto, cambiarArchivoDeProyecto, crearNuevoProyecto } from './proyectos';
-import { ClientesConocidos, FasesEnMemoria, ProyectosEnMemoria, TareasEnMemoria } from './pruebas';
+import { actualizarTarea } from './cronograma';
 import {
-  actualizarTarea,
-  cambiarArchivoDeTarea,
-  crearNuevaTarea,
-  moverTareaEnLista,
-} from './tareas';
+  ClientesConocidos,
+  DependenciasEnMemoria,
+  FasesEnMemoria,
+  ProyectosEnMemoria,
+  TareasEnMemoria,
+} from './pruebas';
+import { cambiarArchivoDeTarea, crearNuevaTarea, moverTareaEnLista } from './tareas';
 
 function preparar() {
   let n = 0;
+  const tareas = new TareasEnMemoria();
   const deps = {
     proyectos: new ProyectosEnMemoria(),
     fases: new FasesEnMemoria(),
-    tareas: new TareasEnMemoria(),
+    tareas,
+    dependencias: new DependenciasEnMemoria(tareas),
     clientes: new ClientesConocidos(),
     reloj: new RelojFijo(), // lunes 21 dic 2026 en Lima
     nuevoId: () => `id${++n}`,

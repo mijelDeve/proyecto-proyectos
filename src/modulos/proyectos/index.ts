@@ -10,6 +10,7 @@ export type {
 } from './aplicacion/consultas';
 export * from './dominio/valores';
 export { PantallaDeHoy } from './interfaz/pantalla-de-hoy';
+export { PantallaDeLineaDeTiempo } from './interfaz/pantalla-de-linea-de-tiempo';
 export {
   PantallaDeProyectos,
   ListaDeProyectos,

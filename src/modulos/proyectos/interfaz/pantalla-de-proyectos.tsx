@@ -9,7 +9,7 @@ import { Boton } from '@/compartido/interfaz/boton';
 import { Cabecera } from '@/compartido/interfaz/cabecera';
 import { Selector } from '@/compartido/interfaz/campos';
 import { EstadoVacio } from '@/compartido/interfaz/estados';
-import { fechaCorta, relativo } from '@/compartido/interfaz/fechas';
+import { fechaCorta, relativo } from '@/compartido/dominio/texto-de-fecha';
 import { Punto } from '@/compartido/interfaz/punto';
 import { cn } from '@/compartido/interfaz/utilidades';
 import type { ResumenDeProyecto } from '../aplicacion/consultas';

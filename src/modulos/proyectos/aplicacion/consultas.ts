@@ -1,6 +1,13 @@
-import { sumarDias, type FechaLocal } from '@/compartido/dominio/fecha-local';
+import {
+  fechaMaxima,
+  fechaMinima,
+  inicioDeSemana,
+  sumarDias,
+  type FechaLocal,
+} from '@/compartido/dominio/fecha-local';
 import { hoy } from '@/compartido/dominio/reloj';
 import { avanceDelProyecto } from '../dominio/avance';
+import type { Dependencia } from '../dominio/dependencia';
 import { rangoDeFase, type Fase } from '../dominio/fase';
 import { estaEnMarcha, type Proyecto } from '../dominio/proyecto';
 import { estaAtrasada, superaFechaLimite, type Tarea } from '../dominio/tarea';
@@ -72,6 +79,8 @@ export interface DetalleDeProyecto {
   /** Ids de tareas que terminan después de la fecha límite del proyecto. */
   fueraDePlazo: string[];
   atrasadas: string[];
+  /** Dependencias vigentes (fin → inicio). */
+  dependencias: Dependencia[];
 }
 
 export async function obtenerDetalleDeProyecto(
@@ -80,9 +89,10 @@ export async function obtenerDetalleDeProyecto(
 ): Promise<DetalleDeProyecto | null> {
   const proyecto = await deps.proyectos.buscar(id);
   if (!proyecto) return null;
-  const [fases, tareas] = await Promise.all([
+  const [fases, tareas, dependencias] = await Promise.all([
     deps.fases.deProyecto(id),
     deps.tareas.deProyectos([id]),
+    deps.dependencias.deProyecto(id),
   ]);
   const dia = hoy(deps.reloj);
   const grupo = (fase: Fase | null): GrupoDeFase => {
@@ -106,6 +116,7 @@ export async function obtenerDetalleDeProyecto(
     ],
     fueraDePlazo: tareas.filter((t) => superaFechaLimite(t, proyecto.fechaLimite)).map((t) => t.id),
     atrasadas: tareas.filter((t) => estaAtrasada(t, dia)).map((t) => t.id),
+    dependencias,
   };
 }
 
@@ -178,4 +189,81 @@ export async function obtenerPanelDeHoy(deps: DependenciasDeProyectos): Promise<
 /** Proyectos de un cliente, para su ficha. */
 export async function proyectosDeCliente(deps: DependenciasDeProyectos, clienteId: string) {
   return listarProyectos(deps, { clienteId, estado: 'todos' });
+}
+
+export interface FilaDeLineaDeTiempo {
+  proyecto: Proyecto;
+  /** Desde el inicio del proyecto (o su primera tarea) hasta su fecha límite (o su última tarea). */
+  inicio: FechaLocal;
+  fin: FechaLocal;
+  avance: number | null;
+  /** Hitos pendientes. */
+  hitos: Tarea[];
+}
+
+export interface EntregaDeLaSemana {
+  fecha: FechaLocal;
+  proyecto: Proyecto;
+  /** Título del hito, o `null` si es la fecha límite del proyecto. */
+  hito: string | null;
+}
+
+export interface LineaDeTiempo {
+  hoy: FechaLocal;
+  desde: FechaLocal;
+  hasta: FechaLocal;
+  filas: FilaDeLineaDeTiempo[];
+  /** Semanas (desde la actual) con entregas de dos o más proyectos. */
+  cruces: { semana: FechaLocal; entregas: EntregaDeLaSemana[] }[];
+}
+
+/** Todos los proyectos en marcha en una sola línea de tiempo, para ver cruces de entregas. */
+export async function obtenerLineaDeTiempo(deps: DependenciasDeProyectos): Promise<LineaDeTiempo> {
+  const dia = hoy(deps.reloj);
+  const proyectos = (await deps.proyectos.listar()).filter(estaEnMarcha);
+  const tareas = await deps.tareas.deProyectos(proyectos.map((p) => p.id));
+
+  const filas = proyectos.map((proyecto): FilaDeLineaDeTiempo => {
+    const propias = tareas.filter((t) => t.proyectoId === proyecto.id);
+    const rango = rangoDeFase(propias);
+    const inicio = rango ? fechaMinima(proyecto.fechaInicio, rango.inicio) : proyecto.fechaInicio;
+    const finDeTareas = rango?.fin ?? inicio;
+    const fin = proyecto.fechaLimite ? fechaMaxima(proyecto.fechaLimite, finDeTareas) : finDeTareas;
+    return {
+      proyecto,
+      inicio,
+      fin,
+      avance: avanceDelProyecto(propias),
+      hitos: propias.filter((t) => t.tipo === 'hito' && t.estado !== 'hecha'),
+    };
+  });
+
+  const entregas: EntregaDeLaSemana[] = filas.flatMap(({ proyecto, hitos }) => [
+    ...hitos.map((h) => ({ fecha: h.fechaInicio, proyecto, hito: h.titulo })),
+    ...(proyecto.fechaLimite ? [{ fecha: proyecto.fechaLimite, proyecto, hito: null }] : []),
+  ]);
+  const estaSemana = inicioDeSemana(dia);
+  const porSemana = new Map<FechaLocal, EntregaDeLaSemana[]>();
+  for (const entrega of entregas) {
+    const semana = inicioDeSemana(entrega.fecha);
+    if (semana < estaSemana) continue;
+    porSemana.set(semana, [...(porSemana.get(semana) ?? []), entrega]);
+  }
+  const cruces = [...porSemana.entries()]
+    .filter(([, lista]) => new Set(lista.map((e) => e.proyecto.id)).size >= 2)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([semana, lista]) => ({
+      semana,
+      entregas: lista.sort((a, b) => a.fecha.localeCompare(b.fecha)),
+    }));
+
+  const desde = filas.reduce((m, f) => fechaMinima(m, f.inicio), dia);
+  const hasta = filas.reduce((m, f) => fechaMaxima(m, f.fin), dia);
+  return {
+    hoy: dia,
+    desde,
+    hasta,
+    filas: filas.sort((a, b) => a.inicio.localeCompare(b.inicio)),
+    cruces,
+  };
 }

@@ -6,7 +6,7 @@ import { avisar, avisarError } from '@/compartido/interfaz/avisos';
 import { Boton } from '@/compartido/interfaz/boton';
 import { Campo, Entrada, Selector } from '@/compartido/interfaz/campos';
 import { EstadoVacio } from '@/compartido/interfaz/estados';
-import { rangoDeFechas } from '@/compartido/interfaz/fechas';
+import { rangoDeFechas } from '@/compartido/dominio/texto-de-fecha';
 import { Hoja } from '@/compartido/interfaz/hoja';
 import type { DetalleDeProyecto } from '../aplicacion/consultas';
 import type { Fase } from '../dominio/fase';
@@ -43,7 +43,14 @@ export function ListaDeTareas({
   });
   const [faseEnEdicion, setFaseEnEdicion] = useState<Fase | 'nueva' | null>(null);
   const archivado = proyecto.archivadoEn !== null;
-  const contexto = { proyectoId: proyecto.id, fechaLimite: proyecto.fechaLimite, fases, hoy };
+  const contexto = {
+    proyectoId: proyecto.id,
+    fechaLimite: proyecto.fechaLimite,
+    fases,
+    hoy,
+    tareas: todas,
+    dependencias: detalle.dependencias,
+  };
 
   const ejecutar = async (
     accion: () => Promise<{ ok: boolean; mensaje?: string }>,
@@ -183,7 +190,8 @@ export function ListaDeTareas({
         abierta={editor !== null}
         alCambiar={(abierta) => !abierta && setEditor(null)}
         contexto={contexto}
-        tarea={editor?.tarea}
+        // Siempre la versión actual: una cascada o «Deshacer» cambian sus fechas con el panel abierto
+        tarea={editor?.tarea && (todas.find((t) => t.id === editor.tarea!.id) ?? editor.tarea)}
         faseInicial={editor?.faseId ?? null}
       />
       <EditorDeFase

@@ -17,9 +17,15 @@ import {
 import type { DependenciasDeProyectos } from '../aplicacion/dependencias';
 import { agregarFase, archivarFase, moverFase } from '../aplicacion/fases';
 import { crearNuevoProyecto } from '../aplicacion/proyectos';
-import { actualizarTarea, crearNuevaTarea, moverTareaEnLista } from '../aplicacion/tareas';
+import {
+  actualizarTarea,
+  crearNuevaDependencia,
+  deshacerCambiosDeFechas,
+} from '../aplicacion/cronograma';
+import { crearNuevaTarea, moverTareaEnLista } from '../aplicacion/tareas';
 import { DirectorioDrizzleDeClientes } from './directorio-de-clientes';
 import {
+  RepositorioDrizzleDeDependencias,
   RepositorioDrizzleDeFases,
   RepositorioDrizzleDeProyectos,
   RepositorioDrizzleDeTareas,
@@ -36,6 +42,7 @@ const deps = (): DependenciasDeProyectos => ({
   proyectos: new RepositorioDrizzleDeProyectos(bd()),
   fases: new RepositorioDrizzleDeFases(bd()),
   tareas: new RepositorioDrizzleDeTareas(bd()),
+  dependencias: new RepositorioDrizzleDeDependencias(bd()),
   clientes: new DirectorioDrizzleDeClientes(bd()),
   reloj,
   nuevoId: nuevoUuid,
@@ -149,5 +156,30 @@ describe('repositorios de PostgreSQL', () => {
 
   it('un id que no es UUID no existe', async () => {
     expect(await obtenerDetalleDeProyecto(deps(), 'abc')).toBeNull();
+  });
+});
+
+describe('dependencias en PostgreSQL', () => {
+  it('guarda la cascada entera, la deshace y no admite pares vigentes duplicados', async () => {
+    const p = await crearNuevoProyecto(deps(), { nombre: 'Cronograma' });
+    if (!p.ok) throw new Error(p.error.mensaje);
+    const nueva = async (titulo: string, fechaInicio: string, fechaFin: string) => {
+      const r = await crearNuevaTarea(deps(), p.valor.id, { titulo, fechaInicio, fechaFin });
+      if (!r.ok) throw new Error(r.error.mensaje);
+      return r.valor;
+    };
+    const a = await nueva('A', '2026-12-21', '2026-12-22');
+    const b = await nueva('B', '2026-12-23', '2026-12-24');
+    expect((await crearNuevaDependencia(deps(), a.id, b.id)).ok).toBe(true);
+    expect((await crearNuevaDependencia(deps(), a.id, b.id)).ok).toBe(false);
+
+    const r = await actualizarTarea(deps(), a.id, { fechaFin: '2026-12-26' });
+    if (!r.ok) throw new Error(r.error.mensaje);
+    const tareas = new RepositorioDrizzleDeTareas(bd());
+    expect((await tareas.buscar(b.id))?.fechaInicio).toBe('2026-12-27');
+
+    expect((await deshacerCambiosDeFechas(deps(), r.valor.cambios)).ok).toBe(true);
+    expect((await tareas.buscar(b.id))?.fechaInicio).toBe('2026-12-23');
+    expect(await new RepositorioDrizzleDeDependencias(bd()).deProyecto(p.valor.id)).toHaveLength(1);
   });
 });

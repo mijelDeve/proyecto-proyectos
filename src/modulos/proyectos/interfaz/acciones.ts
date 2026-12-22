@@ -9,6 +9,7 @@ import {
   type ResultadoDeAccion,
 } from '@/compartido/interfaz/resultado-de-accion';
 import { proyectos } from '@/composicion/contenedor';
+import type { CambioDeFechas } from '../dominio/cascada';
 
 const id = z.string().max(100);
 const texto = (max: number) => z.string().max(max);
@@ -89,14 +90,18 @@ export async function crearTarea(
   });
 }
 
-export async function editarTarea(tareaId: string, entrada: unknown): Promise<ResultadoDeAccion> {
+/** Guarda los cambios. Devuelve las fechas que cambiaron, para poder deshacerlo. */
+export async function editarTarea(
+  tareaId: string,
+  entrada: unknown,
+): Promise<ResultadoDeAccion<CambioDeFechas[]>> {
   return protegida(async () => {
     const datos = cambiosDeTarea.safeParse(entrada);
     if (!datos.success) return entradaInvalida(datos.error.issues);
     const resultado = await proyectos.actualizarTarea(id.parse(tareaId), datos.data);
     return despues(
       resultado,
-      desdeResultado(resultado, () => null),
+      desdeResultado(resultado, (r) => r.cambios),
     );
   });
 }
@@ -163,6 +168,68 @@ export async function moverFase(
 export async function archivarFase(faseId: string): Promise<ResultadoDeAccion> {
   return protegida(async () => {
     const resultado = await proyectos.archivarFase(id.parse(faseId));
+    return despues(resultado, desdeResultado(resultado));
+  });
+}
+
+/** Qué fechas cambiarían, sin guardar nada. */
+export async function planearCambioDeTarea(
+  tareaId: string,
+  entrada: unknown,
+): Promise<ResultadoDeAccion<CambioDeFechas[]>> {
+  return protegida(async () => {
+    const datos = cambiosDeTarea.safeParse(entrada);
+    if (!datos.success) return entradaInvalida(datos.error.issues);
+    return desdeResultado(await proyectos.planearCambioDeTarea(id.parse(tareaId), datos.data));
+  });
+}
+
+export async function planearDependencia(
+  previaId: string,
+  siguienteId: string,
+): Promise<ResultadoDeAccion<CambioDeFechas[]>> {
+  return protegida(async () =>
+    desdeResultado(await proyectos.planearDependencia(id.parse(previaId), id.parse(siguienteId))),
+  );
+}
+
+export async function crearDependencia(
+  previaId: string,
+  siguienteId: string,
+): Promise<ResultadoDeAccion<{ cambios: CambioDeFechas[]; dependenciaId: string }>> {
+  return protegida(async () => {
+    const resultado = await proyectos.crearNuevaDependencia(
+      id.parse(previaId),
+      id.parse(siguienteId),
+    );
+    return despues(
+      resultado,
+      desdeResultado(resultado, (r) => ({ cambios: r.cambios, dependenciaId: r.valor.id })),
+    );
+  });
+}
+
+export async function quitarDependencia(dependenciaId: string): Promise<ResultadoDeAccion> {
+  return protegida(async () => {
+    const resultado = await proyectos.quitarDependencia(id.parse(dependenciaId));
+    return despues(resultado, desdeResultado(resultado));
+  });
+}
+
+const fechas = z.object({ inicio: fecha, fin: fecha });
+const paraDeshacer = z.array(z.object({ tareaId: id, antes: fechas, despues: fechas })).max(1000);
+
+export async function deshacerFechas(
+  cambios: unknown,
+  dependenciaId?: string,
+): Promise<ResultadoDeAccion> {
+  return protegida(async () => {
+    const datos = paraDeshacer.safeParse(cambios);
+    const dependencia = id.optional().safeParse(dependenciaId);
+    if (!datos.success || !dependencia.success) {
+      return { ok: false, mensaje: 'No se puede deshacer este cambio.' };
+    }
+    const resultado = await proyectos.deshacerCambiosDeFechas(datos.data, dependencia.data);
     return despues(resultado, desdeResultado(resultado));
   });
 }

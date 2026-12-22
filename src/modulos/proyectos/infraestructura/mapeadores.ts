@@ -1,4 +1,5 @@
 import type { FechaLocal } from '@/compartido/dominio/fecha-local';
+import type { Dependencia } from '../dominio/dependencia';
 import type { Fase } from '../dominio/fase';
 import type { Proyecto } from '../dominio/proyecto';
 import type { Tarea } from '../dominio/tarea';
@@ -10,7 +11,12 @@ import type {
   TipoDeProyecto,
   TipoDeTarea,
 } from '../dominio/valores';
-import type { tablaDeFases, tablaDeProyectos, tablaDeTareas } from './proyectos.esquema';
+import type {
+  tablaDeDependencias,
+  tablaDeFases,
+  tablaDeProyectos,
+  tablaDeTareas,
+} from './proyectos.esquema';
 
 // Las restricciones CHECK de la base garantizan los valores; aquí solo se recuperan los tipos.
 
@@ -32,4 +38,8 @@ export const aTarea = (fila: typeof tablaDeTareas.$inferSelect): Tarea => ({
   estado: fila.estado as EstadoDeTarea,
   fechaInicio: fila.fechaInicio as FechaLocal,
   fechaFin: fila.fechaFin as FechaLocal,
+});
+
+export const aDependencia = (fila: typeof tablaDeDependencias.$inferSelect): Dependencia => ({
+  ...fila,
 });

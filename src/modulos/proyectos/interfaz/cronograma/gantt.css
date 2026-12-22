@@ -1,0 +1,100 @@
+/* SVAR con los tokens de docs/diseno.md. Barras: color del proyecto al 22 %, borde del color,
+   avance al 55 %; hitos en el color del texto; «hoy» en el acento. */
+.gantt-proyectos .wx-willow-theme,
+.gantt-proyectos .wx-willow-dark-theme {
+  --wx-font-family: var(--fuente-instrument), system-ui, sans-serif;
+  --wx-font-size: 13px;
+  --wx-font-size-sm: 13px;
+  --wx-font-weight-md: 550;
+  --wx-color-font: var(--texto);
+  --wx-color-font-alt: var(--texto-tenue);
+  --wx-color-primary: var(--acento);
+  --wx-background: var(--superficie);
+  --wx-background-alt: var(--superficie-hundida);
+  --wx-background-hover: var(--superficie-hundida);
+  --wx-border-color: var(--borde);
+  --wx-border: 1px solid var(--borde);
+  --wx-gantt-border-color: var(--borde);
+  --wx-gantt-border: 1px solid var(--borde);
+  --wx-gantt-select-color: var(--acento-suave);
+  --wx-gantt-bar-border-radius: 4px;
+  --wx-gantt-bar-shadow: var(--sombra-flotante);
+  --wx-gantt-task-color: color-mix(in oklab, var(--color-proyecto) 22%, var(--superficie));
+  --wx-gantt-task-fill-color: color-mix(in oklab, var(--color-proyecto) 55%, var(--superficie));
+  --wx-gantt-task-border-color: var(--color-proyecto);
+  --wx-gantt-task-border: 1px solid var(--color-proyecto);
+  --wx-gantt-task-font-color: var(--texto);
+  --wx-gantt-summary-color: color-mix(in oklab, var(--texto) 12%, var(--superficie));
+  --wx-gantt-summary-fill-color: color-mix(in oklab, var(--texto) 35%, var(--superficie));
+  --wx-gantt-summary-border-color: var(--borde-fuerte);
+  --wx-gantt-summary-border: 1px solid var(--borde-fuerte);
+  --wx-gantt-summary-font-color: var(--texto);
+  --wx-gantt-milestone-color: var(--texto);
+  --wx-gantt-link-color: var(--texto-tenue);
+  --wx-gantt-link-color-hovered: var(--texto);
+  --wx-gantt-link-marker-background: var(--superficie-hundida);
+  --wx-gantt-link-marker-color: var(--texto-secundario);
+  --wx-gantt-marker-color: var(--acento);
+  --wx-gantt-marker-font-color: var(--acento-texto);
+  --wx-gantt-holiday-background: var(--superficie-hundida);
+  --wx-grid-header-font-color: var(--texto-secundario);
+  --wx-grid-header-text-transform: none;
+  --wx-timescale-font-color: var(--texto-tenue);
+  --wx-timescale-font: 450 13px var(--wx-font-family);
+  font-variant-numeric: tabular-nums;
+}
+
+/* El nombre va en la columna de la izquierda: sin texto en las barras ni junto a los hitos */
+.gantt-proyectos .wx-bar:not(.wx-milestone) .wx-content,
+.gantt-proyectos .wx-bar.wx-milestone .wx-text-out {
+  display: none;
+}
+/* Hito: rombo en el color del texto con borde de la superficie */
+.gantt-proyectos .wx-milestone .wx-content {
+  background: var(--texto);
+  outline: 2px solid var(--superficie);
+}
+/* El avance se cambia en el panel, no arrastrando */
+.gantt-proyectos .wx-progress-marker {
+  display: none;
+}
+.gantt-proyectos .tarea-hecha {
+  opacity: 0.6;
+}
+/* «Hoy»: línea de 2 px en el acento sobre la columna del día y su cabecera destacada.
+   SVAR solo da ancho y posición horizontal a las columnas resaltadas. */
+.gantt-proyectos .wx-gantt-holidays > div {
+  position: absolute;
+  top: 0;
+  height: 100%;
+}
+.gantt-proyectos .wx-gantt-holidays .dia-hoy {
+  background: linear-gradient(
+    to right,
+    transparent calc(50% - 1px),
+    var(--acento) calc(50% - 1px),
+    var(--acento) calc(50% + 1px),
+    transparent calc(50% + 1px)
+  );
+}
+.gantt-proyectos .wx-gantt-holidays .semana-hoy {
+  background: color-mix(in oklab, var(--acento) 8%, transparent);
+}
+.gantt-proyectos .wx-scale .dia-hoy,
+.gantt-proyectos .wx-scale .semana-hoy {
+  background: var(--acento);
+  color: var(--acento-texto);
+  font-weight: 600;
+}
+
+/* Gantt compacto (móvil): sin columna de nombres, el nombre va sobre la barra o junto al hito */
+.gantt-proyectos .gantt-compacto .wx-bar:not(.wx-milestone) .wx-content {
+  display: block;
+  overflow: visible;
+  white-space: nowrap;
+  color: var(--texto);
+  font-weight: 500;
+}
+.gantt-proyectos .gantt-compacto .wx-bar.wx-milestone .wx-text-out {
+  display: block;
+}

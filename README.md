@@ -2,7 +2,7 @@
 
 Gestión de proyectos personales y freelance para una sola persona: qué toca ahora, qué se entrega y cuándo, y si un proyecto rinde. La especificación está en [`CLAUDE.md`](CLAUDE.md); las decisiones, en [`docs/decisiones.md`](docs/decisiones.md); el diseño, en [`docs/diseno.md`](docs/diseno.md).
 
-> **Estado:** etapa 1 terminada (clientes, proyectos, fases, tareas e hitos; pantallas Hoy, Proyectos, Detalle y Clientes).
+> **Estado:** etapa 2 terminada (dependencias con cascada y deshacer, Gantt, vista por semanas en el móvil y línea de tiempo). Antes de la etapa 3, usarlo con un proyecto real.
 
 ## ⚠️ Seguridad: no tiene login
 

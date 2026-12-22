@@ -1,5 +1,15 @@
 import { sql } from 'drizzle-orm';
-import { check, date, index, integer, pgTable, smallint, text, uuid } from 'drizzle-orm/pg-core';
+import {
+  check,
+  date,
+  index,
+  integer,
+  pgTable,
+  smallint,
+  text,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { listaSql, marcasDeTiempo } from '@/compartido/infraestructura/esquema';
 import { tablaDeClientes } from '@/modulos/clientes';
 import {
@@ -90,5 +100,30 @@ export const tablaDeTareas = pgTable(
     index('tareas_proyecto_orden_idx').on(t.proyectoId, t.orden),
     index('tareas_fechas_idx').on(t.fechaInicio, t.fechaFin),
     index('tareas_actualizado_idx').on(t.actualizadoEn),
+  ],
+);
+
+export const tablaDeDependencias = pgTable(
+  'dependencias',
+  {
+    id: uuid('id').primaryKey(),
+    proyectoId: uuid('proyecto_id')
+      .notNull()
+      .references(() => tablaDeProyectos.id, { onDelete: 'restrict' }),
+    tareaPreviaId: uuid('tarea_previa_id')
+      .notNull()
+      .references(() => tablaDeTareas.id, { onDelete: 'restrict' }),
+    tareaSiguienteId: uuid('tarea_siguiente_id')
+      .notNull()
+      .references(() => tablaDeTareas.id, { onDelete: 'restrict' }),
+    ...marcasDeTiempo(),
+  },
+  (t) => [
+    check('dependencias_distintas_check', sql`${t.tareaPreviaId} <> ${t.tareaSiguienteId}`),
+    // Una sola dependencia vigente por par; las archivadas quedan como historial
+    uniqueIndex('dependencias_par_vigente_idx')
+      .on(t.tareaPreviaId, t.tareaSiguienteId)
+      .where(sql`${t.archivadoEn} is null`),
+    index('dependencias_proyecto_idx').on(t.proyectoId),
   ],
 );

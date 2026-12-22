@@ -28,6 +28,9 @@
     "build:setup": "esbuild scripts/docker-setup.ts --bundle --platform=node --target=node22 --format=cjs --external:pg-native --outfile=dist/setup.cjs"
   },
   "dependencies": {
+    "@svar-ui/core-locales": "2.6.3",
+    "@svar-ui/react-core": "2.6.4",
+    "@svar-ui/react-gantt": "2.8.5",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",

@@ -12,20 +12,22 @@ import { useState } from 'react';
 import { Boton } from '@/compartido/interfaz/boton';
 import { Cabecera, TituloDeSeccion } from '@/compartido/interfaz/cabecera';
 import { EstadoVacio } from '@/compartido/interfaz/estados';
-import { fechaConDia, rangoDeFechas, relativo } from '@/compartido/interfaz/fechas';
+import { fechaConDia, rangoDeFechas, relativo } from '@/compartido/dominio/texto-de-fecha';
 import { Punto } from '@/compartido/interfaz/punto';
 import { cn } from '@/compartido/interfaz/utilidades';
 import type { DetalleDeProyecto } from '../aplicacion/consultas';
 import { BarraDeAvance } from './barra-de-avance';
 import { ESTADO_DE_PROYECTO, PRIORIDAD, TIPO_DE_PROYECTO } from './etiquetas';
 import { FormularioDeProyecto, type OpcionDeCliente } from './formulario-de-proyecto';
+import { VistaDeCronograma } from './cronograma/vista-de-cronograma';
 import { ListaDeTareas } from './lista-de-tareas';
 
-export type VistaDeProyecto = 'resumen' | 'tareas';
+export type VistaDeProyecto = 'resumen' | 'tareas' | 'gantt';
 
 const VISTAS: { valor: VistaDeProyecto; etiqueta: string }[] = [
   { valor: 'resumen', etiqueta: 'Resumen' },
   { valor: 'tareas', etiqueta: 'Tareas' },
+  { valor: 'gantt', etiqueta: 'Gantt' },
 ];
 
 /**
@@ -134,7 +136,9 @@ export function DetalleDelProyecto({
       </nav>
 
       <div className="pt-2">
-        {vista === 'tareas' ? (
+        {vista === 'gantt' ? (
+          <VistaDeCronograma detalle={detalle} />
+        ) : vista === 'tareas' ? (
           <ListaDeTareas detalle={detalle} tareaInicial={tareaInicial} />
         ) : (
           <Resumen detalle={detalle} />

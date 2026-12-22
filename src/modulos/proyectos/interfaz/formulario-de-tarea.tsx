@@ -6,20 +6,27 @@ import type { FechaLocal } from '@/compartido/dominio/fecha-local';
 import { avisar, avisarError } from '@/compartido/interfaz/avisos';
 import { Boton } from '@/compartido/interfaz/boton';
 import { AreaDeTexto, Campo, Entrada, Segmentado, Selector } from '@/compartido/interfaz/campos';
-import { fechaConDia } from '@/compartido/interfaz/fechas';
+import { fechaConDia } from '@/compartido/dominio/texto-de-fecha';
 import { Hoja } from '@/compartido/interfaz/hoja';
+import type { Dependencia } from '../dominio/dependencia';
 import type { Fase } from '../dominio/fase';
 import type { Tarea } from '../dominio/tarea';
 import { ESTADOS_DE_TAREA, type EstadoDeTarea, type TipoDeTarea } from '../dominio/valores';
-import { archivarTarea, crearTarea, editarTarea } from './acciones';
+import { archivarTarea, crearTarea, editarTarea, planearCambioDeTarea } from './acciones';
+import { DependenciasDeLaTarea } from './dependencias-de-la-tarea';
+import { useCronograma } from './usar-cronograma';
 import { ESTADO_DE_TAREA, IconoDeEstado } from './etiquetas';
 
-type Contexto = {
+export type ContextoDeTarea = {
   proyectoId: string;
   fechaLimite: FechaLocal | null;
   fases: Fase[];
   hoy: FechaLocal;
+  /** Tareas y dependencias vigentes del proyecto, para enlazar. */
+  tareas: Tarea[];
+  dependencias: Dependencia[];
 };
+type Contexto = ContextoDeTarea;
 
 const horasATexto = (minutos: number | null) =>
   minutos === null ? '' : String(Math.round((minutos / 60) * 100) / 100);
@@ -97,11 +104,19 @@ function Contenido({
   const [faseId, setFaseId] = useState(tarea?.faseId ?? faseInicial ?? '');
   const [inicio, setInicio] = useState<string>(tarea?.fechaInicio ?? contexto.hoy);
   const [fin, setFin] = useState<string>(tarea?.fechaFin ?? contexto.hoy);
+  // Si las fechas cambian fuera del formulario (una cascada o «Deshacer»), se siguen
+  const [guardadas, setGuardadas] = useState({ inicio: tarea?.fechaInicio, fin: tarea?.fechaFin });
+  if (tarea && (tarea.fechaInicio !== guardadas.inicio || tarea.fechaFin !== guardadas.fin)) {
+    setGuardadas({ inicio: tarea.fechaInicio, fin: tarea.fechaFin });
+    setInicio(tarea.fechaInicio);
+    setFin(tarea.fechaFin);
+  }
   const [avance, setAvance] = useState(String(tarea?.avance ?? 0));
   const [horas, setHoras] = useState(horasATexto(tarea?.minutosEstimados ?? null));
   const [descripcion, setDescripcion] = useState(tarea?.descripcion ?? '');
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [, iniciar] = useTransition();
+  const cronograma = useCronograma();
 
   const esHito = tipo === 'hito';
   const reabriendo = tarea?.estado === 'hecha' && estado !== 'hecha';
@@ -127,10 +142,20 @@ function Contenido({
       // El avance solo se envía si la persona puede cambiarlo
       ...(!esHito && estado !== 'hecha' && { avance: Number(avance) }),
     };
+    const cambiaFechas =
+      tarea !== undefined && (inicio !== tarea.fechaInicio || finEfectivo !== tarea.fechaFin);
     iniciar(async () => {
-      const r = tarea
-        ? await editarTarea(tarea.id, datos)
-        : await crearTarea(contexto.proyectoId, datos);
+      const r = !tarea
+        ? await crearTarea(contexto.proyectoId, datos)
+        : cambiaFechas
+          ? // Si mueve otras tareas, se avisa antes y se puede deshacer después
+            await cronograma.aplicar(
+              () => planearCambioDeTarea(tarea.id, datos),
+              () => editarTarea(tarea.id, datos),
+              { propia: tarea.id },
+            )
+          : await editarTarea(tarea.id, datos);
+      if (!r.ok && 'cancelado' in r) return;
       if (!r.ok) {
         setErrores(r.campos ?? {});
         if (!r.campos) avisarError(r.mensaje);
@@ -287,6 +312,8 @@ function Contenido({
         </Campo>
       )}
 
+      {tarea && <DependenciasDeLaTarea tarea={tarea} contexto={contexto} cronograma={cronograma} />}
+
       <Campo etiqueta="Descripción" error={errores.descripcion}>
         {(control) => (
           <AreaDeTexto
@@ -296,6 +323,7 @@ function Contenido({
           />
         )}
       </Campo>
+      {cronograma.dialogo}
     </form>
   );
 }

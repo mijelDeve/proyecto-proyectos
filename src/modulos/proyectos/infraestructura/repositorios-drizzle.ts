@@ -3,15 +3,22 @@ import { and, asc, count, eq, inArray, isNull, max, sql } from 'drizzle-orm';
 import type { BaseDeDatos } from '@/compartido/infraestructura/base-de-datos';
 import { esUuid } from '@/compartido/infraestructura/uuid';
 import type {
+  RepositorioDeDependencias,
   RepositorioDeFases,
   RepositorioDeProyectos,
   RepositorioDeTareas,
 } from '../aplicacion/puertos/repositorios';
+import type { Dependencia } from '../dominio/dependencia';
 import type { Fase } from '../dominio/fase';
 import type { Proyecto } from '../dominio/proyecto';
 import type { Tarea } from '../dominio/tarea';
-import { aFase, aProyecto, aTarea } from './mapeadores';
-import { tablaDeFases, tablaDeProyectos, tablaDeTareas } from './proyectos.esquema';
+import { aDependencia, aFase, aProyecto, aTarea } from './mapeadores';
+import {
+  tablaDeDependencias,
+  tablaDeFases,
+  tablaDeProyectos,
+  tablaDeTareas,
+} from './proyectos.esquema';
 
 export class RepositorioDrizzleDeProyectos implements RepositorioDeProyectos {
   constructor(private readonly bd: BaseDeDatos) {}
@@ -125,6 +132,59 @@ export class RepositorioDrizzleDeTareas implements RepositorioDeTareas {
           .insert(tablaDeTareas)
           .values(tarea)
           .onConflictDoUpdate({ target: tablaDeTareas.id, set: { ...tarea } });
+      }
+    });
+  }
+}
+
+export class RepositorioDrizzleDeDependencias implements RepositorioDeDependencias {
+  constructor(private readonly bd: BaseDeDatos) {}
+
+  async buscar(id: string) {
+    if (!esUuid(id)) return null;
+    const [fila] = await this.bd
+      .select()
+      .from(tablaDeDependencias)
+      .where(eq(tablaDeDependencias.id, id));
+    return fila ? aDependencia(fila) : null;
+  }
+
+  async deProyecto(proyectoId: string) {
+    if (!esUuid(proyectoId)) return [];
+    const filas = await this.bd
+      .select()
+      .from(tablaDeDependencias)
+      .where(
+        and(
+          eq(tablaDeDependencias.proyectoId, proyectoId),
+          isNull(tablaDeDependencias.archivadoEn),
+        ),
+      )
+      .orderBy(asc(tablaDeDependencias.creadoEn));
+    return filas.map(aDependencia);
+  }
+
+  async guardarJunto({
+    dependencias = [],
+    tareas = [],
+  }: {
+    dependencias?: readonly Dependencia[];
+    tareas?: readonly Tarea[];
+  }) {
+    if (dependencias.length === 0 && tareas.length === 0) return;
+    await this.bd.transaction(async (tx) => {
+      // Primero las tareas: así una dependencia nueva nunca queda incumplida a medias
+      for (const tarea of tareas) {
+        await tx
+          .insert(tablaDeTareas)
+          .values(tarea)
+          .onConflictDoUpdate({ target: tablaDeTareas.id, set: { ...tarea } });
+      }
+      for (const dependencia of dependencias) {
+        await tx
+          .insert(tablaDeDependencias)
+          .values(dependencia)
+          .onConflictDoUpdate({ target: tablaDeDependencias.id, set: { ...dependencia } });
       }
     });
   }

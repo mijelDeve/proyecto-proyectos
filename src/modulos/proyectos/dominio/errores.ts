@@ -17,7 +17,15 @@ export type CodigoDeErrorDeProyectos =
   | 'proyecto_no_encontrado'
   | 'proyecto_archivado'
   | 'fase_no_encontrada'
-  | 'tarea_no_encontrada';
+  | 'tarea_no_encontrada'
+  | 'dependencia_consigo_misma'
+  | 'dependencia_entre_proyectos'
+  | 'dependencia_duplicada'
+  | 'dependencia_circular'
+  | 'dependencia_no_encontrada'
+  | 'empieza_antes_de_previa'
+  | 'hecha_bloquea_cascada'
+  | 'deshacer_no_disponible';
 
 export type ErrorDeProyectos = ErrorDeNegocio<CodigoDeErrorDeProyectos>;
 
@@ -33,3 +41,5 @@ export const proyectoArchivado = () =>
 export const faseNoEncontrada = () =>
   error('fase_no_encontrada', 'La fase no existe en este proyecto.', 'faseId');
 export const tareaNoEncontrada = () => error('tarea_no_encontrada', 'La tarea no existe.');
+export const dependenciaNoEncontrada = () =>
+  error('dependencia_no_encontrada', 'La dependencia no existe.');

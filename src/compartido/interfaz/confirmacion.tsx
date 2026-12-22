@@ -12,6 +12,7 @@ export function Confirmacion({
   descripcion,
   accion,
   alConfirmar,
+  children,
 }: {
   abierta: boolean;
   alCambiar: (abierta: boolean) => void;
@@ -19,6 +20,8 @@ export function Confirmacion({
   descripcion: ReactNode;
   accion: string;
   alConfirmar: () => void;
+  /** Detalle bajo la descripción (por ejemplo, una lista). */
+  children?: ReactNode;
 }) {
   return (
     <AlertDialog.Root open={abierta} onOpenChange={alCambiar}>
@@ -29,6 +32,7 @@ export function Confirmacion({
           <AlertDialog.Description className="text-secundario mt-1.5 text-sm">
             {descripcion}
           </AlertDialog.Description>
+          {children}
           <div className="mt-5 flex justify-end gap-2">
             <AlertDialog.Cancel asChild>
               <Boton>Cancelar</Boton>

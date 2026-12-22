@@ -3,7 +3,7 @@
 import { AlertCircleIcon, AlertTriangleIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { FechaLocal } from '@/compartido/dominio/fecha-local';
-import { rangoDeFechas, fechaConDia, relativo } from '@/compartido/interfaz/fechas';
+import { rangoDeFechas, fechaConDia, relativo } from '@/compartido/dominio/texto-de-fecha';
 import { Punto } from '@/compartido/interfaz/punto';
 import type { Tarea } from '../dominio/tarea';
 import { ESTADO_DE_TAREA } from './etiquetas';

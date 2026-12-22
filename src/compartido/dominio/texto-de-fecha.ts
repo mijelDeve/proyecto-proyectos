@@ -1,4 +1,5 @@
-import { diasEntre, partesDe, type FechaLocal } from '@/compartido/dominio/fecha-local';
+// Textos de fechas para personas (en español). Puro: lo usan el dominio y la interfaz.
+import { diasEntre, partesDe, type FechaLocal } from './fecha-local';
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
 const MESES_LARGOS = [

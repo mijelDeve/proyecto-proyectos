@@ -1,6 +1,6 @@
 'use client';
 
-import { FolderIcon, SunIcon, UsersIcon, type LucideIcon } from 'lucide-react';
+import { CalendarRangeIcon, FolderIcon, SunIcon, UsersIcon, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Punto } from './punto';
@@ -9,6 +9,7 @@ import { cn } from './utilidades';
 const DESTINOS: { href: string; etiqueta: string; icono: LucideIcon }[] = [
   { href: '/', etiqueta: 'Hoy', icono: SunIcon },
   { href: '/proyectos', etiqueta: 'Proyectos', icono: FolderIcon },
+  { href: '/linea-de-tiempo', etiqueta: 'Línea de tiempo', icono: CalendarRangeIcon },
   { href: '/clientes', etiqueta: 'Clientes', icono: UsersIcon },
 ];
 
@@ -61,7 +62,7 @@ export function Navegacion({ proyectos }: { proyectos: ProyectoDeNavegacion[] })
 
       <nav
         aria-label="Principal"
-        className="border-borde bg-superficie fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="border-borde bg-superficie fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         {DESTINOS.map(({ href, etiqueta, icono: Icono }) => (
           <Link

@@ -7,10 +7,10 @@ import {
   tareaNoEncontrada,
   type ErrorDeProyectos,
 } from '../dominio/errores';
+import { archivarDependencia } from '../dominio/dependencia';
 import {
   archivarTarea,
   crearTarea,
-  editarTarea,
   moverAOrden,
   restaurarTarea,
   type CambiosDeTarea,
@@ -51,20 +51,6 @@ export async function crearNuevaTarea(
   return tarea;
 }
 
-export async function actualizarTarea(
-  deps: DependenciasDeProyectos,
-  id: string,
-  cambios: CambiosDeTarea,
-): Promise<Resultado<Tarea, ErrorDeProyectos>> {
-  const tarea = await deps.tareas.buscar(id);
-  if (!tarea || tarea.archivadoEn) return fallo(tareaNoEncontrada());
-  const sinFase = await comprobarFase(deps, tarea.proyectoId, cambios.faseId);
-  if (sinFase) return fallo(sinFase);
-  const editada = editarTarea(tarea, cambios, deps.reloj.ahora());
-  if (editada.ok) await deps.tareas.guardar(editada.valor);
-  return editada;
-}
-
 export async function cambiarArchivoDeTarea(
   deps: DependenciasDeProyectos,
   id: string,
@@ -74,7 +60,13 @@ export async function cambiarArchivoDeTarea(
   if (!tarea) return fallo(tareaNoEncontrada());
   const ahora = deps.reloj.ahora();
   const cambiada = archivar ? archivarTarea(tarea, ahora) : restaurarTarea(tarea, ahora);
-  await deps.tareas.guardar(cambiada);
+  // Al archivar, sus dependencias dejan de valer (y no vuelven al restaurarla)
+  const suyas = archivar
+    ? (await deps.dependencias.deProyecto(tarea.proyectoId))
+        .filter((d) => d.tareaPreviaId === id || d.tareaSiguienteId === id)
+        .map((d) => archivarDependencia(d, ahora))
+    : [];
+  await deps.dependencias.guardarJunto({ tareas: [cambiada], dependencias: suyas });
   return exito(cambiada);
 }
 

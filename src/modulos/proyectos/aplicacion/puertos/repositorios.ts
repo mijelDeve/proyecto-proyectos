@@ -1,3 +1,4 @@
+import type { Dependencia } from '../../dominio/dependencia';
 import type { Fase } from '../../dominio/fase';
 import type { Proyecto } from '../../dominio/proyecto';
 import type { Tarea } from '../../dominio/tarea';
@@ -24,4 +25,15 @@ export interface RepositorioDeTareas {
   siguienteOrden(proyectoId: string): Promise<number>;
   guardar(tarea: Tarea): Promise<void>;
   guardarVarias(tareas: readonly Tarea[]): Promise<void>;
+}
+
+export interface RepositorioDeDependencias {
+  buscar(id: string): Promise<Dependencia | null>;
+  /** Dependencias vigentes del proyecto. */
+  deProyecto(proyectoId: string): Promise<Dependencia[]>;
+  /** Guarda dependencias y tareas en una sola transacción: una cascada se aplica entera o nada. */
+  guardarJunto(cambios: {
+    dependencias?: readonly Dependencia[];
+    tareas?: readonly Tarea[];
+  }): Promise<void>;
 }

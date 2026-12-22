@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { FechaLocal } from '@/compartido/dominio/fecha-local';
-import { fechaConDia, fechaLarga, rangoDeFechas, relativo } from './fechas';
+import type { FechaLocal } from './fecha-local';
+import { fechaConDia, fechaLarga, rangoDeFechas, relativo } from './texto-de-fecha';
 
 const f = (t: string) => t as FechaLocal;
 

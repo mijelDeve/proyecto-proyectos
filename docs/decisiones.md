@@ -94,6 +94,42 @@ Los filtros de Proyectos van en la URL (`estado`, `tipo`, `cliente`, `archivados
 
 La ficha del cliente no importa componentes de proyectos: la página le pasa la lista de proyectos ya renderizada.
 
+## Etapa 2
+
+### Mover una tarea antes de que termine su previa
+
+Se rechaza con un mensaje que dice desde qué día puede empezar. La cascada solo empuja hacia adelante a las siguientes; nunca adelanta ni mueve a la previa.
+
+### Dependencias archivadas
+
+Quitar una dependencia la archiva. Archivar una tarea archiva sus dependencias en ambos sentidos; restaurarla no las restaura (habría que comprobar de nuevo ciclos y fechas).
+
+### Deshacer
+
+«Deshacer» devuelve las fechas solo si no cambiaron desde entonces y el resultado cumple todas las dependencias vigentes. Si el cambio vino de crear una dependencia, deshacerlo también la quita, en la misma transacción. Dentro del panel de la tarea, «Deshacer» aparece en el propio panel: un aviso flotante no se puede pulsar ni alcanzar con el teclado mientras hay un panel modal abierto.
+
+### Gantt
+
+- SVAR React Gantt 2.8.5 (MIT), usado solo en `interfaz/cronograma/gantt-svar.tsx`. Recibe un modelo propio (`modelo.ts`): cambiar de librería no toca nada más.
+- Los marcadores de SVAR son de la edición PRO: la línea de «hoy» se dibuja resaltando la columna del día (`highlightTime`).
+- La semana empieza el lunes: se usa `Locale` con el calendario en español de `@svar-ui/core-locales` (por eso `@svar-ui/react-core` y `@svar-ui/core-locales` son dependencias directas).
+- Barras con el estilo aprobado: color del proyecto al 22 %, borde del color, avance al 55 %. Los nombres van en la columna de la izquierda, no dentro de las barras.
+- El avance no se arrastra en el Gantt: se cambia en el panel.
+- En pantallas táctiles el Gantt es de solo lectura: tocar una tarea abre el panel.
+- Por debajo de 720 px el Gantt compacto muestra solo el diagrama, con el nombre sobre cada barra (SVAR no muestra dos paneles a la vez por debajo de 650 px).
+
+### Vista por defecto en el móvil
+
+La pestaña «Gantt» abre en el móvil la lista por semanas; el Gantt compacto queda como alternativa.
+
+### Reuniones
+
+El destino «Reuniones» sigue oculto en la navegación hasta la etapa 3.
+
+### drizzle-kit y `server-only`
+
+`drizzle.config.ts` resuelve `server-only` a un módulo vacío, como ya hacían las pruebas de integración: el esquema de proyectos importa el índice de clientes, que exporta interfaz.
+
 ## Pendiente
 
 - Tecnología del sistema de tareas mensuales (§14): no bloquea; se construye solo el contrato HTTP.

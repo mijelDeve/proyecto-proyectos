@@ -21,7 +21,7 @@ export default async function Proyecto({ params, searchParams }: Props) {
   ]);
   if (!detalle) notFound();
 
-  const vista: VistaDeProyecto = p.vista === 'tareas' ? 'tareas' : 'resumen';
+  const vista: VistaDeProyecto = p.vista === 'tareas' || p.vista === 'gantt' ? p.vista : 'resumen';
   const tarea = typeof p.tarea === 'string' ? p.tarea : undefined;
   const propio = listaDeClientes.find((c) => c.id === detalle.proyecto.clienteId);
   // Para elegir: los activos y, si está archivado, el cliente actual

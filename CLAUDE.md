@@ -343,8 +343,8 @@ Al terminar cada etapa: ejecuta las pruebas, muestra capturas en 375 y 1440 px, 
 - [x] Pantallas Hoy, Proyectos, Detalle y Clientes
 
 **Etapa 2. Gantt**
-- [ ] Dependencias, cascada y deshacer
-- [ ] Gantt de escritorio, vista móvil y línea de tiempo general
+- [x] Dependencias, cascada y deshacer
+- [x] Gantt de escritorio, vista móvil y línea de tiempo general
 - [ ] *Pausa: usar el sistema con un proyecto real antes de seguir*
 
 **Etapa 3. Reuniones**

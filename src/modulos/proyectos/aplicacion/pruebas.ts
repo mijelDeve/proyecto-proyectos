@@ -1,8 +1,10 @@
+import type { Dependencia } from '../dominio/dependencia';
 import type { Fase } from '../dominio/fase';
 import type { Proyecto } from '../dominio/proyecto';
 import type { Tarea } from '../dominio/tarea';
 import type { DirectorioDeClientes } from './puertos/directorio-de-clientes';
 import type {
+  RepositorioDeDependencias,
   RepositorioDeFases,
   RepositorioDeProyectos,
   RepositorioDeTareas,
@@ -82,5 +84,28 @@ export class ClientesConocidos implements DirectorioDeClientes {
   constructor(readonly ids = new Set<string>(['c1'])) {}
   async existe(id: string) {
     return this.ids.has(id);
+  }
+}
+
+export class DependenciasEnMemoria implements RepositorioDeDependencias {
+  readonly filas = new Map<string, Dependencia>();
+  constructor(private readonly tareas: TareasEnMemoria) {}
+  async buscar(id: string) {
+    return this.filas.get(id) ?? null;
+  }
+  async deProyecto(proyectoId: string) {
+    return [...this.filas.values()].filter(
+      (d) => d.proyectoId === proyectoId && d.archivadoEn === null,
+    );
+  }
+  async guardarJunto({
+    dependencias = [],
+    tareas = [],
+  }: {
+    dependencias?: readonly Dependencia[];
+    tareas?: readonly Tarea[];
+  }) {
+    await this.tareas.guardarVarias(tareas);
+    for (const d of dependencias) this.filas.set(d.id, d);
   }
 }
