@@ -1,38 +1,147 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
-/* Tokens provisionales: se reemplazan por los de docs/diseno.md cuando se apruebe. */
+/* Tokens de docs/diseno.md (aprobado el 2026-12-22). El tema sigue al sistema. */
 @custom-variant dark (@media (prefers-color-scheme: dark));
 
 :root {
-  --fondo: #ffffff;
-  --texto: #18181b;
-  --texto-tenue: #52525b;
   color-scheme: light dark;
+  --lienzo: #f6f6f4;
+  --superficie: #ffffff;
+  --superficie-hundida: #efefeb;
+  --borde: #e3e3dd;
+  --borde-fuerte: #8a8c86;
+  --texto: #17181a;
+  --texto-secundario: #4a4d52;
+  --texto-tenue: #686c73;
+  --acento: #2355d0;
+  --acento-texto: #ffffff;
+  --acento-suave: #e9effc;
+  --atrasado: #b42318;
+  --advertencia: #8a5a00;
+  --bloqueada: #6b4fb8;
+  --hecha: #1f7a45;
+  --velo: rgb(23 24 26 / 0.4);
+  --sombra-flotante: 0 8px 24px rgb(23 24 26 / 0.12), 0 1px 2px rgb(23 24 26 / 0.08);
+
+  /* Colores de proyecto: solo identifican proyectos */
+  --p-naranja: #f47230;
+  --p-aguamarina: #00b894;
+  --p-amarillo: #f2a600;
+  --p-rosa: #ee7fac;
+  --p-verde: #008a17;
+  --p-violeta: #6a4ce2;
+  --p-rojo: #ec4647;
+
+  --ease-salida: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-panel: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --fondo: #111113;
-    --texto: #f4f4f5;
-    --texto-tenue: #a1a1aa;
+    --lienzo: #111214;
+    --superficie: #18191c;
+    --superficie-hundida: #202226;
+    --borde: #2c2e33;
+    --borde-fuerte: #6b6e75;
+    --texto: #ecedee;
+    --texto-secundario: #b4b7bd;
+    --texto-tenue: #8c9097;
+    --acento: #7ea2ff;
+    --acento-texto: #0b1530;
+    --acento-suave: #1b2645;
+    --atrasado: #f38a80;
+    --advertencia: #e7b54a;
+    --bloqueada: #b3a2f0;
+    --hecha: #5cc48a;
+    --velo: rgb(0 0 0 / 0.6);
+    --sombra-flotante: 0 8px 24px rgb(0 0 0 / 0.5);
+
+    --p-naranja: #e76624;
+    --p-aguamarina: #00a888;
+    --p-amarillo: #d28e05;
+    --p-rosa: #e24d8b;
+    --p-verde: #0aac23;
+    --p-violeta: #9887ef;
+    --p-rojo: #eb6263;
   }
 }
 
 @theme inline {
-  --color-fondo: var(--fondo);
+  --font-sans: var(--fuente-instrument), system-ui, sans-serif;
+  --color-lienzo: var(--lienzo);
+  --color-superficie: var(--superficie);
+  --color-hundida: var(--superficie-hundida);
+  --color-borde: var(--borde);
+  --color-borde-fuerte: var(--borde-fuerte);
   --color-texto: var(--texto);
-  --color-texto-tenue: var(--texto-tenue);
+  --color-secundario: var(--texto-secundario);
+  --color-tenue: var(--texto-tenue);
+  --color-acento: var(--acento);
+  --color-acento-texto: var(--acento-texto);
+  --color-acento-suave: var(--acento-suave);
+  --color-atrasado: var(--atrasado);
+  --color-advertencia: var(--advertencia);
+  --color-bloqueada: var(--bloqueada);
+  --color-hecha: var(--hecha);
+  --color-velo: var(--velo);
+  --shadow-flotante: var(--sombra-flotante);
+  --radius-control: 6px;
+  --radius-panel: 10px;
+  --radius-hoja: 16px;
+  --radius-barra: 4px;
+  --ease-salida: var(--ease-salida);
+  --ease-panel: var(--ease-panel);
 }
 
-html {
-  -webkit-text-size-adjust: 100%;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background: var(--lienzo);
+    color: var(--texto);
+    font-size: 16px;
+    line-height: 24px;
+    overflow-x: hidden;
+  }
+
+  @media (min-width: 1024px) {
+    body {
+      font-size: 15px;
+      line-height: 22px;
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
+  }
+
+  /* Campos: 16 px en el móvil para que iOS no haga zoom */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  @media (min-width: 1024px) {
+    input,
+    select,
+    textarea {
+      font-size: 14px;
+    }
+  }
 }
 
-body {
-  background: var(--fondo);
-  color: var(--texto);
-  overflow-x: hidden;
+/* Respuesta al pulsar: confirma que la interfaz escuchó. No se anima nada más en acciones frecuentes. */
+@utility pulsable {
+  transition: transform 140ms var(--ease-salida);
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

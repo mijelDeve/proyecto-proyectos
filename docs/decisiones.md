@@ -45,6 +45,55 @@ Integración en `proyectos_test` (se recrea su esquema en cada ejecución) y e2e
 
 Siete tonos de una paleta categórica validada con un comprobador de daltonismo y contraste, sin el azul porque es el acento. Como cuatro tonos no llegan a 3:1 en el tema claro, el nombre del proyecto siempre acompaña a su color. Ver `docs/diseno.md`.
 
+## 2026-12-22 · Etapa 1
+
+### Prioridad: baja, media y alta
+
+Tres valores, con «media» por defecto. Lo eligió el usuario.
+
+### Una tarea creada solo con el título va de hoy a hoy
+
+Si se da solo el inicio, el fin es el mismo día. Lo eligió el usuario.
+
+### Quitar es archivar
+
+Clientes, proyectos, fases y tareas no se borran: se archivan y se pueden restaurar. Lo eligió el usuario. Archivar una fase deja sus tareas sin fase. Un proyecto archivado no admite cambios hasta restaurarlo.
+
+### Reglas del panel «Hoy»
+
+- **En curso y atrasadas:** tareas no hechas de proyectos en marcha que están en curso o cuyo inicio ya llegó. Las atrasadas (fin antes de hoy) van primero.
+- **Próximas entregas:** hitos pendientes y fechas límite de proyectos en marcha de los próximos 14 días, más las ya vencidas.
+- «En marcha» significa propuesta, activo o en pausa, sin archivar.
+- Las reuniones se añaden en la etapa 3.
+
+### Navegación solo con lo que existe
+
+La navegación muestra Hoy, Proyectos y Clientes. Línea de tiempo y Reuniones aparecen cuando se construyan (etapas 2 y 3), para no tener enlaces a pantallas vacías. Lo mismo con las vistas Gantt y Reuniones del detalle del proyecto.
+
+### Formularios en una hoja
+
+Panel inferior en el móvil (se cierra deslizando hacia abajo y queda sobre el teclado) y panel lateral desde 1024 px. Un formulario nuevo pone el foco en su primer campo. Al cerrar, el foco vuelve al elemento que lo abrió.
+
+### Mover sin arrastrar
+
+Las tareas y fases se reordenan con «Subir» y «Bajar» en su menú de acciones. Funciona con teclado y en el móvil. Arrastrar llega con el Gantt (etapa 2), siempre con esta alternativa.
+
+### Cambio de estado sin animación
+
+El cambio de estado se hace desde la fila, con un menú, y se ve al instante. No se anima porque es la acción más frecuente. Reabrir una tarea hecha pide su nuevo avance (0 a 99); en un hito no, porque no tiene avance parcial.
+
+### Estimación en horas
+
+El formulario pide horas (admite decimales con coma o punto) y guarda minutos enteros.
+
+### Filtros en la URL
+
+Los filtros de Proyectos van en la URL (`estado`, `tipo`, `cliente`, `archivados`), así se pueden guardar o compartir. Sin filtros se ven los proyectos en marcha.
+
+### Fronteras entre módulos en la interfaz
+
+La ficha del cliente no importa componentes de proyectos: la página le pasa la lista de proyectos ya renderizada.
+
 ## Pendiente
 
 - Tecnología del sistema de tareas mensuales (§14): no bloquea; se construye solo el contrato HTTP.

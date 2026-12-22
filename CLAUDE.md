@@ -339,8 +339,8 @@ Al terminar cada etapa: ejecuta las pruebas, muestra capturas en 375 y 1440 px, 
 - [x] Acceso privado para un solo usuario
 
 **Etapa 1. Proyectos y tareas**
-- [ ] Clientes, proyectos, fases, tareas e hitos
-- [ ] Pantallas Hoy, Proyectos, Detalle y Clientes
+- [x] Clientes, proyectos, fases, tareas e hitos
+- [x] Pantallas Hoy, Proyectos, Detalle y Clientes
 
 **Etapa 2. Gantt**
 - [ ] Dependencias, cascada y deshacer

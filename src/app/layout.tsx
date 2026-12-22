@@ -1,5 +1,13 @@
 import type { Metadata, Viewport } from 'next';
+import { Instrument_Sans } from 'next/font/google';
+import { Notificaciones } from '@/compartido/interfaz/notificaciones';
 import './globals.css';
+
+const instrument = Instrument_Sans({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--fuente-instrument',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: { default: 'Proyectos', template: '%s · Proyectos' },
@@ -12,12 +20,19 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   interactiveWidget: 'resizes-content',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f6f6f4' },
+    { media: '(prefers-color-scheme: dark)', color: '#111214' },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es">
-      <body className="min-h-dvh antialiased">{children}</body>
+    <html lang="es" className={instrument.variable}>
+      <body className="min-h-dvh font-sans antialiased">
+        {children}
+        <Notificaciones />
+      </body>
     </html>
   );
 }
