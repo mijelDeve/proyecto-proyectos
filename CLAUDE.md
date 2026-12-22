@@ -335,7 +335,7 @@ Al terminar cada etapa: ejecuta las pruebas, muestra capturas en 375 y 1440 px, 
 
 **Etapa 0. Base**
 - [x] Proyecto, estructura de carpetas, reglas de ESLint, base de datos y pruebas
-- [ ] Skills instaladas y `docs/diseno.md` aprobado
+- [x] Skills instaladas y `docs/diseno.md` aprobado
 - [x] Acceso privado para un solo usuario
 
 **Etapa 1. Proyectos y tareas**

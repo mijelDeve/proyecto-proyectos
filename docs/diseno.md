@@ -1,6 +1,6 @@
 # Diseño
 
-> **Estado: propuesta, pendiente de aprobación.** No se programan pantallas hasta que se apruebe.
+> **Estado: aprobado el 2026-12-22.**
 > Muestra visual: `docs/muestra/index.html` (ábrela en el navegador; respeta el tema del sistema).
 
 ## Dirección
