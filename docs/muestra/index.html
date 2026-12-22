@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Muestra de diseño · Proyectos</title>
+    <link rel="stylesheet" href="font.css" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --lienzo: #f6f6f4;
+        --superficie: #ffffff;
+        --superficie-hundida: #efefeb;
+        --borde: #e3e3dd;
+        --borde-fuerte: #8a8c86;
+        --texto: #17181a;
+        --texto-secundario: #4a4d52;
+        --texto-tenue: #686c73;
+        --acento: #2355d0;
+        --acento-texto: #ffffff;
+        --acento-suave: #e9effc;
+        --atrasado: #b42318;
+        --advertencia: #8a5a00;
+        --bloqueada: #6b4fb8;
+        --hecha: #1f7a45;
+        --p-naranja: #f47230;
+        --p-aguamarina: #00b894;
+        --p-amarillo: #f2a600;
+        --p-rosa: #ee7fac;
+        --p-verde: #008a17;
+        --p-violeta: #6a4ce2;
+        --p-rojo: #ec4647;
+        --sombra-flotante: 0 8px 24px rgb(23 24 26 / 0.12), 0 1px 2px rgb(23 24 26 / 0.08);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --lienzo: #111214;
+          --superficie: #18191c;
+          --superficie-hundida: #202226;
+          --borde: #2c2e33;
+          --borde-fuerte: #6b6e75;
+          --texto: #ecedee;
+          --texto-secundario: #b4b7bd;
+          --texto-tenue: #8c9097;
+          --acento: #7ea2ff;
+          --acento-texto: #0b1530;
+          --acento-suave: #1b2645;
+          --atrasado: #f38a80;
+          --advertencia: #e7b54a;
+          --bloqueada: #b3a2f0;
+          --hecha: #5cc48a;
+          --p-naranja: #e76624;
+          --p-aguamarina: #00a888;
+          --p-amarillo: #d28e05;
+          --p-rosa: #e24d8b;
+          --p-verde: #0aac23;
+          --p-violeta: #9887ef;
+          --p-rojo: #eb6263;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--lienzo);
+        color: var(--texto);
+        font:
+          400 16px/24px 'Instrument Sans',
+          system-ui,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+      .aviso-muestra {
+        font-size: 13px;
+        color: var(--texto-tenue);
+        padding: 8px 16px;
+        border-bottom: 1px solid var(--borde);
+      }
+      button {
+        font: inherit;
+        color: inherit;
+      }
+      :focus-visible {
+        outline: 2px solid var(--acento);
+        outline-offset: 2px;
+      }
+
+      /* Estructura */
+      .app {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        min-height: 100dvh;
+      }
+      .lateral {
+        display: none;
+      }
+      .contenido {
+        padding: 16px 16px calc(88px + env(safe-area-inset-bottom));
+        display: grid;
+        gap: 40px;
+        align-content: start;
+      }
+      .inferior {
+        position: fixed;
+        inset: auto 0 0 0;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        background: var(--superficie);
+        border-top: 1px solid var(--borde);
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+      .inferior a {
+        display: grid;
+        justify-items: center;
+        gap: 2px;
+        min-height: 56px;
+        padding: 8px 2px 6px;
+        font-size: 11px;
+        line-height: 14px;
+        font-weight: 550;
+        color: var(--texto-tenue);
+        text-decoration: none;
+        text-align: center;
+      }
+      .inferior a[aria-current] {
+        color: var(--acento);
+      }
+      .inferior svg,
+      .lateral svg {
+        width: 20px;
+        height: 20px;
+      }
+
+      .cabecera {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      h1 {
+        font-size: 22px;
+        line-height: 28px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        margin: 0;
+      }
+      h2 {
+        font-size: 18px;
+        line-height: 24px;
+        font-weight: 600;
+        margin: 0;
+      }
+      h3 {
+        font-size: 13px;
+        line-height: 16px;
+        font-weight: 550;
+        color: var(--texto-secundario);
+        margin: 0 0 8px;
+      }
+      .fecha-hoy {
+        color: var(--texto-secundario);
+        font-size: 14px;
+        margin-top: 2px;
+      }
+      .boton {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 44px;
+        padding: 0 14px;
+        border-radius: 6px;
+        border: 1px solid var(--borde-fuerte);
+        background: var(--superficie);
+        font-size: 15px;
+        font-weight: 550;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .boton.principal {
+        background: var(--acento);
+        color: var(--acento-texto);
+        border-color: var(--acento);
+      }
+      .boton svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      .grupo {
+        background: var(--superficie);
+        border: 1px solid var(--borde);
+        border-radius: 10px;
+      }
+      .fila {
+        display: grid;
+        grid-template-columns: 24px minmax(0, 1fr);
+        gap: 2px 10px;
+        padding: 10px 14px;
+        min-height: 56px;
+        border-top: 1px solid var(--borde);
+        align-items: start;
+      }
+      .fila:first-child {
+        border-top: 0;
+      }
+      .fila .estado {
+        grid-row: span 2;
+        margin-top: 2px;
+      }
+      .fila .titulo {
+        font-weight: 500;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 12px;
+        font-size: 13px;
+        line-height: 18px;
+        color: var(--texto-secundario);
+      }
+      .proyecto {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .punto {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex: none;
+      }
+      .atrasado {
+        color: var(--atrasado);
+        font-weight: 550;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .advertencia {
+        color: var(--advertencia);
+        font-weight: 550;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .estado svg,
+      .meta svg {
+        width: 16px;
+        height: 16px;
+      }
+      .estado.en-curso {
+        color: var(--acento);
+      }
+      .estado.por-hacer {
+        color: var(--texto-tenue);
+      }
+      .estado.bloqueada {
+        color: var(--bloqueada);
+      }
+      .estado.hecha {
+        color: var(--hecha);
+      }
+
+      /* Detalle del proyecto: alcance fijo y vistas hermanas */
+      .alcance {
+        display: grid;
+        gap: 12px;
+      }
+      .alcance .datos {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+        font-size: 14px;
+        color: var(--texto-secundario);
+      }
+      .etiqueta-estado {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 550;
+        color: var(--texto);
+      }
+      .avance {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+      }
+      .pista {
+        flex: 1;
+        max-width: 240px;
+        height: 6px;
+        border-radius: 4px;
+        background: var(--superficie-hundida);
+        overflow: hidden;
+      }
+      .pista > span {
+        display: block;
+        height: 100%;
+        background: var(--acento);
+        border-radius: 4px;
+      }
+      .vistas {
+        display: flex;
+        gap: 4px;
+        overflow-x: auto;
+        border-bottom: 1px solid var(--borde);
+        margin: 0 -16px;
+        padding: 0 16px;
+        scrollbar-width: none;
+      }
+      .vistas a {
+        padding: 12px 10px;
+        min-height: 44px;
+        font-size: 14px;
+        font-weight: 550;
+        color: var(--texto-secundario);
+        text-decoration: none;
+        border-bottom: 2px solid transparent;
+        white-space: nowrap;
+      }
+      .vistas a[aria-current] {
+        color: var(--texto);
+        border-bottom-color: var(--acento);
+      }
+
+      /* Gantt (muestra estática) */
+      .gantt {
+        background: var(--superficie);
+        border: 1px solid var(--borde);
+        border-radius: 10px;
+        overflow-x: auto;
+      }
+      .gantt-tabla {
+        min-width: 760px;
+        display: grid;
+        grid-template-columns: 200px 1fr;
+        font-size: 13px;
+      }
+      .gantt-tabla > div {
+        border-top: 1px solid var(--borde);
+        min-height: 36px;
+        display: flex;
+        align-items: center;
+      }
+      .gantt-tabla .nombre {
+        display: block !important;
+        line-height: 36px;
+        padding: 0 12px;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        border-right: 1px solid var(--borde);
+      }
+      .gantt-tabla .fase {
+        font-weight: 600;
+        color: var(--texto-secundario);
+      }
+      .gantt-tabla .linea {
+        position: relative;
+      }
+      .eje {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        color: var(--texto-tenue);
+        width: 100%;
+      }
+      .eje span {
+        padding: 0 8px;
+        border-left: 1px solid var(--borde);
+        line-height: 36px;
+      }
+      .barra {
+        position: absolute;
+        height: 20px;
+        border-radius: 4px;
+        background: color-mix(in oklab, var(--p-aguamarina) 22%, var(--superficie));
+        border: 1px solid var(--p-aguamarina);
+        overflow: hidden;
+      }
+      .barra > span {
+        display: block;
+        height: 100%;
+        background: color-mix(in oklab, var(--p-aguamarina) 55%, var(--superficie));
+      }
+      .hito {
+        position: absolute;
+        width: 12px;
+        height: 12px;
+        transform: rotate(45deg);
+        background: var(--texto);
+        border: 2px solid var(--superficie);
+      }
+      .hoy {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: var(--acento);
+      }
+      .hoy-etiqueta {
+        position: absolute;
+        top: 6px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--acento-texto);
+        background: var(--acento);
+        padding: 1px 6px;
+        border-radius: 4px;
+        transform: translateX(-50%);
+      }
+
+      .solo-escritorio {
+        display: none;
+      }
+      .dos-columnas {
+        display: grid;
+        gap: 24px;
+      }
+
+      @media (min-width: 1024px) {
+        body {
+          font-size: 15px;
+          line-height: 22px;
+        }
+        .app {
+          grid-template-columns: 232px minmax(0, 1fr);
+        }
+        .inferior {
+          display: none;
+        }
+        .lateral {
+          display: flex;
+          flex-direction: column;
+          gap: 24px;
+          padding: 20px 12px;
+          border-right: 1px solid var(--borde);
+          background: var(--superficie);
+          position: sticky;
+          top: 0;
+          height: 100dvh;
+        }
+        .lateral .marca {
+          font-weight: 600;
+          font-size: 16px;
+          padding: 0 8px;
+        }
+        .lateral nav {
+          display: grid;
+          gap: 2px;
+        }
+        .lateral a {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 0 8px;
+          min-height: 36px;
+          border-radius: 6px;
+          color: var(--texto-secundario);
+          text-decoration: none;
+          font-weight: 500;
+        }
+        .lateral a[aria-current] {
+          background: var(--acento-suave);
+          color: var(--texto);
+        }
+        .lateral .seccion {
+          font-size: 13px;
+          color: var(--texto-tenue);
+          padding: 0 8px;
+          margin-bottom: 4px;
+        }
+        .contenido {
+          padding: 32px;
+          gap: 56px;
+          max-width: 1184px;
+          width: 100%;
+        }
+        h1 {
+          font-size: 26px;
+          line-height: 32px;
+        }
+        .boton {
+          min-height: 36px;
+          font-size: 14px;
+        }
+        .fila {
+          grid-template-columns: 24px minmax(0, 1fr) 200px 150px 130px;
+          min-height: 40px;
+          padding: 8px 14px;
+          align-items: center;
+        }
+        .fila .estado {
+          grid-row: auto;
+          margin: 0;
+        }
+        .fila .meta {
+          display: contents;
+        }
+        .vistas {
+          margin: 0;
+          padding: 0;
+        }
+        .solo-escritorio {
+          display: block;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="aviso-muestra">
+      Muestra de la propuesta de diseño, con datos de ejemplo. No es la aplicación.
+    </div>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol
+        id="i-hoy"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+      >
+        <circle cx="12" cy="12" r="4" />
+        <path
+          d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+        />
+      </symbol>
+      <symbol
+        id="i-proyectos"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linejoin="round"
+      >
+        <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+      </symbol>
+      <symbol
+        id="i-linea"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+      >
+        <path d="M4 6h9M8 12h12M4 18h7" />
+      </symbol>
+      <symbol
+        id="i-reuniones"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+      >
+        <circle cx="9" cy="8" r="3" />
+        <path d="M3 19a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5" />
+      </symbol>
+      <symbol
+        id="i-clientes"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linejoin="round"
+      >
+        <rect x="4" y="3" width="16" height="18" rx="2" />
+        <path d="M9 8h6M9 12h6M9 16h3" />
+      </symbol>
+      <symbol
+        id="i-mas"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+      >
+        <path d="M12 5v14M5 12h14" />
+      </symbol>
+      <symbol id="i-curso" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" />
+        <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
+      </symbol>
+      <symbol id="i-pendiente" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" />
+      </symbol>
+      <symbol
+        id="i-bloqueada"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <rect x="5" y="11" width="14" height="10" rx="2" />
+        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+      </symbol>
+      <symbol
+        id="i-alerta"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+      >
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v6M12 16.5v.5" />
+      </symbol>
+      <symbol
+        id="i-hecha"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="12" cy="12" r="9" />
+        <path d="m8 12 3 3 5-6" />
+      </symbol>
+    </svg>
+
+    <div class="app">
+      <aside class="lateral">
+        <div class="marca">Proyectos</div>
+        <nav aria-label="Principal">
+          <a href="#" aria-current="page"
+            ><svg><use href="#i-hoy" /></svg>Hoy</a
+          >
+          <a href="#"
+            ><svg><use href="#i-proyectos" /></svg>Proyectos</a
+          >
+          <a href="#"
+            ><svg><use href="#i-linea" /></svg>Línea de tiempo</a
+          >
+          <a href="#"
+            ><svg><use href="#i-reuniones" /></svg>Reuniones</a
+          >
+          <a href="#"
+            ><svg><use href="#i-clientes" /></svg>Clientes</a
+          >
+        </nav>
+        <div>
+          <div class="seccion">Activos</div>
+          <nav aria-label="Proyectos activos">
+            <a href="#"
+              ><span class="punto" style="background: var(--p-aguamarina)"></span>Tienda Alma
+              Café</a
+            >
+            <a href="#"
+              ><span class="punto" style="background: var(--p-naranja)"></span>Rediseño Clínica
+              Sur</a
+            >
+            <a href="#"
+              ><span class="punto" style="background: var(--p-violeta)"></span>Libro de recetas</a
+            >
+          </nav>
+        </div>
+      </aside>
+
+      <main class="contenido">
+        <!-- Pantalla Hoy -->
+        <section>
+          <div class="cabecera">
+            <div>
+              <h1>Hoy</h1>
+              <div class="fecha-hoy num">Lunes 21 de diciembre</div>
+            </div>
+            <button class="boton principal">
+              <svg><use href="#i-mas" /></svg>Nueva tarea
+            </button>
+          </div>
+
+          <div class="dos-columnas" style="margin-top: 24px">
+            <div>
+              <h3>En curso y atrasadas</h3>
+              <div class="grupo">
+                <div class="fila">
+                  <span class="estado en-curso"
+                    ><svg aria-label="En curso"><use href="#i-curso" /></svg
+                  ></span>
+                  <span class="titulo">Maquetar la página de producto</span>
+                  <span class="meta">
+                    <span class="proyecto"
+                      ><span class="punto" style="background: var(--p-aguamarina)"></span>Tienda
+                      Alma Café</span
+                    >
+                    <span class="num">18–23 dic</span>
+                    <span>En curso · <span class="num">60 %</span></span>
+                  </span>
+                </div>
+                <div class="fila">
+                  <span class="estado por-hacer"
+                    ><svg aria-label="Por hacer"><use href="#i-pendiente" /></svg
+                  ></span>
+                  <span class="titulo">Enviar la propuesta de alcance revisada al cliente</span>
+                  <span class="meta">
+                    <span class="proyecto"
+                      ><span class="punto" style="background: var(--p-naranja)"></span>Rediseño
+                      Clínica Sur</span
+                    >
+                    <span class="atrasado num"
+                      ><svg aria-hidden="true"><use href="#i-alerta" /></svg>Vencía 19 dic</span
+                    >
+                    <span>Por hacer</span>
+                  </span>
+                </div>
+                <div class="fila">
+                  <span class="estado bloqueada"
+                    ><svg aria-label="Bloqueada"><use href="#i-bloqueada" /></svg
+                  ></span>
+                  <span class="titulo">Fotos del menú</span>
+                  <span class="meta">
+                    <span class="proyecto"
+                      ><span class="punto" style="background: var(--p-aguamarina)"></span>Tienda
+                      Alma Café</span
+                    >
+                    <span class="num">21–22 dic</span>
+                    <span>Bloqueada</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <h3>Próximas entregas y reuniones</h3>
+              <div class="grupo">
+                <div class="fila">
+                  <span class="estado por-hacer"
+                    ><svg aria-label="Hito"><use href="#i-pendiente" /></svg
+                  ></span>
+                  <span class="titulo">Entrega: versión 1 de la tienda</span>
+                  <span class="meta">
+                    <span class="proyecto"
+                      ><span class="punto" style="background: var(--p-aguamarina)"></span>Tienda
+                      Alma Café</span
+                    >
+                    <span class="num">mié 23 dic</span>
+                    <span class="advertencia"
+                      ><svg aria-hidden="true"><use href="#i-alerta" /></svg>En 2 días</span
+                    >
+                  </span>
+                </div>
+                <div class="fila">
+                  <span class="estado por-hacer"
+                    ><svg aria-label="Reunión"><use href="#i-reuniones" /></svg
+                  ></span>
+                  <span class="titulo">Revisión de diseño</span>
+                  <span class="meta">
+                    <span class="proyecto"
+                      ><span class="punto" style="background: var(--p-naranja)"></span>Rediseño
+                      Clínica Sur</span
+                    >
+                    <span class="num">mar 22 dic · 15:00</span>
+                    <span>Virtual</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Detalle del proyecto -->
+        <section class="alcance">
+          <div class="cabecera">
+            <h1>Tienda Alma Café</h1>
+            <button class="boton">Editar</button>
+          </div>
+          <div class="datos">
+            <span class="etiqueta-estado"
+              ><span class="punto" style="background: var(--p-aguamarina)"></span>Freelance · Alma
+              Café SAC</span
+            >
+            <span class="etiqueta-estado"
+              ><svg width="16" height="16" style="color: var(--acento)"><use href="#i-curso" /></svg
+              >Activo</span
+            >
+            <span class="num">Entrega: 30 dic</span>
+          </div>
+          <div class="avance">
+            <span class="pista"><span style="width: 46%"></span></span
+            ><span class="num">46 % de avance</span>
+          </div>
+          <nav class="vistas" aria-label="Vistas del proyecto">
+            <a href="#">Resumen</a><a href="#">Tareas</a><a href="#" aria-current="page">Gantt</a
+            ><a href="#">Reuniones</a>
+          </nav>
+          <div class="gantt" role="img" aria-label="Muestra del Gantt">
+            <div class="gantt-tabla">
+              <div class="nombre"></div>
+              <div class="linea">
+                <div class="eje num">
+                  <span>21 dic</span><span>23</span><span>25</span><span>27</span><span>29</span
+                  ><span>31</span>
+                </div>
+              </div>
+              <div class="nombre fase">Diseño</div>
+              <div class="linea"><div class="hoy" style="left: 6%"></div></div>
+              <div class="nombre">Maquetar la página de producto</div>
+              <div class="linea">
+                <div class="barra" style="left: 0; width: 18%">
+                  <span style="width: 60%"></span>
+                </div>
+                <div class="hoy" style="left: 6%"></div>
+              </div>
+              <div class="nombre">Fotos del menú</div>
+              <div class="linea">
+                <div class="barra" style="left: 4%; width: 10%"><span style="width: 0"></span></div>
+                <div class="hoy" style="left: 6%"></div>
+              </div>
+              <div class="nombre fase">Lanzamiento</div>
+              <div class="linea"><div class="hoy" style="left: 6%"></div></div>
+              <div class="nombre">Versión 1 de la tienda</div>
+              <div class="linea">
+                <div class="hito" style="left: calc(18% - 6px)"></div>
+                <div class="hoy" style="left: 6%"></div>
+              </div>
+              <div class="nombre">Cargar productos</div>
+              <div class="linea">
+                <div class="barra" style="left: 20%; width: 28%">
+                  <span style="width: 0"></span>
+                </div>
+                <div class="hoy" style="left: 6%"><span class="hoy-etiqueta">Hoy</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <nav class="inferior" aria-label="Principal">
+        <a href="#" aria-current="page"
+          ><svg><use href="#i-hoy" /></svg>Hoy</a
+        >
+        <a href="#"
+          ><svg><use href="#i-proyectos" /></svg>Proyectos</a
+        >
+        <a href="#"
+          ><svg><use href="#i-linea" /></svg>Línea</a
+        >
+        <a href="#"
+          ><svg><use href="#i-reuniones" /></svg>Reuniones</a
+        >
+        <a href="#"
+          ><svg><use href="#i-clientes" /></svg>Clientes</a
+        >
+      </nav>
+    </div>
+  </body>
+</html>

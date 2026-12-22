@@ -1,0 +1,45 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+/* Tokens provisionales: se reemplazan por los de docs/diseno.md cuando se apruebe. */
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+:root {
+  --fondo: #ffffff;
+  --texto: #18181b;
+  --texto-tenue: #52525b;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #111113;
+    --texto: #f4f4f5;
+    --texto-tenue: #a1a1aa;
+  }
+}
+
+@theme inline {
+  --color-fondo: var(--fondo);
+  --color-texto: var(--texto);
+  --color-texto-tenue: var(--texto-tenue);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--fondo);
+  color: var(--texto);
+  overflow-x: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

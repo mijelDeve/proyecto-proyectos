@@ -1,0 +1,45 @@
+name: proyectos
+
+# Desarrollo: `pnpm db:up` levanta solo la base de datos.
+# Servidor: `docker compose up -d --build` levanta la base de datos y la aplicación.
+# Las variables se leen del archivo .env de esta carpeta (ver .env.example).
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: proyectos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-proyectos}
+      POSTGRES_DB: proyectos
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Crea las bases de pruebas la primera vez que arranca el contenedor
+      - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+    # Solo accesible desde esta máquina (desarrollo, pruebas y copias con pg_dump)
+    ports:
+      - '127.0.0.1:${DB_PORT:-5492}:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U proyectos -d proyectos']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    image: proyectos:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://proyectos:${POSTGRES_PASSWORD:-proyectos}@db:5432/proyectos
+      APP_TIMEZONE: ${APP_TIMEZONE:-America/Lima}
+      TZ: ${APP_TIMEZONE:-America/Lima}
+    # Sin login: por defecto solo se publica en 127.0.0.1.
+    # Pon APP_BIND con la IP de tu VPN (por ejemplo, la de Tailscale) del servidor.
+    ports:
+      - '${APP_BIND:-127.0.0.1}:${APP_PORT:-3400}:3000'
+
+volumes:
+  pgdata:
