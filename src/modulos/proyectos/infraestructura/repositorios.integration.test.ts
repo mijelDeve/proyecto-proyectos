@@ -143,6 +143,29 @@ describe('repositorios de PostgreSQL', () => {
     ).rejects.toThrow();
   });
 
+  it('guarda tareas del backlog sin fechas y la base exige las dos o ninguna', async () => {
+    const p = await crearNuevoProyecto(deps(), { nombre: 'X' });
+    if (!p.ok) throw new Error();
+    const t = await crearNuevaTarea(deps(), p.valor.id, {
+      titulo: 'Idea',
+      fechaInicio: null,
+      fechaFin: null,
+    });
+    if (!t.ok) throw new Error(t.error.mensaje);
+    const repositorio = new RepositorioDrizzleDeTareas(bd());
+    expect(await repositorio.buscar(t.valor.id)).toMatchObject({
+      fechaInicio: null,
+      fechaFin: null,
+    });
+    await expect(
+      repositorio.guardar({ ...t.valor, fechaFin: '2026-12-24' as never }),
+    ).rejects.toThrow();
+    await expect(repositorio.guardar({ ...t.valor, tipo: 'hito', avance: 0 })).rejects.toThrow();
+    // Las del backlog no salen en «Hoy»
+    const hoy = await obtenerPanelDeHoy(deps());
+    expect(hoy.tareas.map((x) => x.tarea.titulo)).not.toContain('Idea');
+  });
+
   it('lista proyectos con avance y arma el panel de hoy', async () => {
     const p = await crearNuevoProyecto(deps(), { nombre: 'Activo', fechaLimite: '2026-12-28' });
     if (!p.ok) throw new Error();

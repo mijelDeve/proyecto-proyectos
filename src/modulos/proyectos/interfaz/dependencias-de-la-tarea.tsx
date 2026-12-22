@@ -48,7 +48,11 @@ export function DependenciasDeLaTarea({
   const bloqueadas = siguientesDe(tarea.id, contexto);
   const candidatas = contexto.tareas.filter(
     (t) =>
-      t.id !== tarea.id && !bloqueadas.has(t.id) && !previas.some((d) => d.tareaPreviaId === t.id),
+      t.id !== tarea.id &&
+      // Las del backlog no se enlazan: no tienen fechas
+      t.fechaInicio !== null &&
+      !bloqueadas.has(t.id) &&
+      !previas.some((d) => d.tareaPreviaId === t.id),
   );
 
   function enlazar() {
@@ -106,7 +110,7 @@ export function DependenciasDeLaTarea({
             return fila(
               d.id,
               previa,
-              previa ? `Termina el ${fechaCorta(previa.fechaFin, contexto.hoy)}` : '',
+              previa?.fechaFin ? `Termina el ${fechaCorta(previa.fechaFin, contexto.hoy)}` : '',
             );
           })}
         </ul>
@@ -146,7 +150,9 @@ export function DependenciasDeLaTarea({
               return fila(
                 d.id,
                 siguiente,
-                siguiente ? `Empieza el ${fechaCorta(siguiente.fechaInicio, contexto.hoy)}` : '',
+                siguiente?.fechaInicio
+                  ? `Empieza el ${fechaCorta(siguiente.fechaInicio, contexto.hoy)}`
+                  : '',
               );
             })}
           </ul>

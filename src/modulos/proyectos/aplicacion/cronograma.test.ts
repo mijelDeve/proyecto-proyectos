@@ -129,6 +129,34 @@ describe('cronograma', () => {
     expect((await deps.dependencias.buscar(creada.valor.valor.id))?.archivadoEn).not.toBeNull();
   });
 
+  it('las tareas del backlog no se enlazan ni entran en la cascada', async () => {
+    const { deps, proyecto, a, b } = await escenario();
+    const idea = await crearNuevaTarea(deps, proyecto.id, {
+      titulo: 'Idea',
+      fechaInicio: null,
+      fechaFin: null,
+    });
+    if (!idea.ok) throw new Error(idea.error.mensaje);
+    const enlace = await crearNuevaDependencia(deps, a.id, idea.valor.id);
+    expect(!enlace.ok && enlace.error.codigo).toBe('dependencia_en_backlog');
+
+    // Una tarea con dependencias no pasa al backlog
+    const aBacklog = await actualizarTarea(deps, b.id, { fechaInicio: null, fechaFin: null });
+    expect(!aBacklog.ok && aBacklog.error.codigo).toBe('dependencia_en_backlog');
+
+    // Planificar una del backlog no mueve a nadie
+    const plan = await planearCambioDeTarea(deps, idea.valor.id, {
+      fechaInicio: '2026-12-21',
+      fechaFin: '2026-12-21',
+    });
+    expect(plan.ok && plan.valor).toEqual([]);
+    const r = await actualizarTarea(deps, idea.valor.id, {
+      fechaInicio: '2026-12-21',
+      fechaFin: '2026-12-21',
+    });
+    expect(r.ok && r.valor.valor.fechaInicio).toBe('2026-12-21');
+  });
+
   it('rechaza los ciclos al crear dependencias', async () => {
     const { deps, a, c } = await escenario();
     const r = await crearNuevaDependencia(deps, c.id, a.id);

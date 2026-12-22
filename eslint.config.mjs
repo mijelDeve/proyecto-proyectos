@@ -83,6 +83,11 @@ const reglaDeArquitectura = {
       from: { element: { type: 'app' } },
       allow: [otrosModulos, hacia('composicion', 'app'), ...compartido('dominio', 'interfaz')],
     },
+    {
+      // instrumentation.ts: el arranque del servidor solo pide tareas a la composición
+      from: { element: { type: 'arranque' } },
+      allow: [hacia('composicion')],
+    },
   ],
 };
 
@@ -143,6 +148,8 @@ const config = [
         { type: 'compartido-interfaz', pattern: 'src/compartido/interfaz' },
         { type: 'composicion', pattern: 'src/composicion' },
         { type: 'app', pattern: 'src/app' },
+        // Un solo archivo: este plugin solo lo admite con `mode: 'file'` (avisa de que está obsoleto)
+        { type: 'arranque', pattern: 'src/instrumentation.ts', mode: 'file' },
       ],
     },
     rules: {

@@ -9,6 +9,14 @@ import type {
   RepositorioDeProyectos,
   RepositorioDeTareas,
 } from './puertos/repositorios';
+import type {
+  CargaDeTareaRemota,
+  CopiaRemota,
+  EstadoRemoto,
+  RegistroDeCopiasRemotas,
+  SistemaDeTareas,
+  TareaRemota,
+} from './puertos/sistema-de-tareas';
 
 export class ProyectosEnMemoria implements RepositorioDeProyectos {
   readonly filas = new Map<string, Proyecto>();
@@ -56,6 +64,9 @@ export class FasesEnMemoria implements RepositorioDeFases {
 
 export class TareasEnMemoria implements RepositorioDeTareas {
   readonly filas = new Map<string, Tarea>();
+  async todas() {
+    return [...this.filas.values()];
+  }
   async buscar(id: string) {
     return this.filas.get(id) ?? null;
   }
@@ -107,5 +118,78 @@ export class DependenciasEnMemoria implements RepositorioDeDependencias {
   }) {
     await this.tareas.guardarVarias(tareas);
     for (const d of dependencias) this.filas.set(d.id, d);
+  }
+}
+
+/** Mis Tareas de mentira: guarda las copias y deja simular cambios, borrados y caídas. */
+export class SistemaDeTareasEnMemoria implements SistemaDeTareas {
+  readonly tareas = new Map<string, TareaRemota & { carga: CargaDeTareaRemota }>();
+  disponible = true;
+  private n = 0;
+  private reloj = 0;
+  private marca = () => new Date(Date.UTC(2026, 11, 21, 15, 0, this.reloj++)).toISOString();
+  private caida = () => ({ ok: false, tipo: 'no_disponible', mensaje: 'Sin conexión.' }) as const;
+
+  async crear(externalId: string, carga: CargaDeTareaRemota) {
+    if (!this.disponible) return this.caida();
+    const existente = [...this.tareas.values()].find((t) => t.externalId === externalId);
+    if (existente) return { ok: true as const, valor: { tarea: existente, creada: false } };
+    const tarea = {
+      id: `r${++this.n}`,
+      externalId,
+      status: carga.status,
+      updatedAt: this.marca(),
+      carga,
+    };
+    this.tareas.set(tarea.id, tarea);
+    return { ok: true as const, valor: { tarea, creada: true } };
+  }
+
+  async actualizar(id: string, carga: CargaDeTareaRemota) {
+    if (!this.disponible) return this.caida();
+    const tarea = this.tareas.get(id);
+    if (!tarea) return { ok: false as const, tipo: 'no_existe' as const, mensaje: 'No existe.' };
+    const nueva = { ...tarea, carga, status: carga.status, updatedAt: this.marca() };
+    this.tareas.set(id, nueva);
+    return { ok: true as const, valor: nueva };
+  }
+
+  async eliminar(id: string) {
+    if (!this.disponible) return this.caida();
+    if (!this.tareas.delete(id)) {
+      return { ok: false as const, tipo: 'no_existe' as const, mensaje: 'No existe.' };
+    }
+    return { ok: true as const, valor: null };
+  }
+
+  async cambiosDesde(instante: string | null) {
+    if (!this.disponible) return this.caida();
+    return {
+      ok: true as const,
+      valor: [...this.tareas.values()].filter((t) => instante === null || t.updatedAt >= instante),
+    };
+  }
+
+  /** Lo que haría la persona en la interfaz de Mis Tareas. */
+  cambiarEstado(id: string, status: EstadoRemoto) {
+    const tarea = this.tareas.get(id)!;
+    this.tareas.set(id, { ...tarea, status, updatedAt: this.marca() });
+  }
+}
+
+export class CopiasEnMemoria implements RegistroDeCopiasRemotas {
+  readonly filas = new Map<string, CopiaRemota>();
+  private ultimo: string | null = null;
+  async todas() {
+    return [...this.filas.values()];
+  }
+  async guardar(copia: CopiaRemota) {
+    this.filas.set(copia.tareaId, copia);
+  }
+  async cursor() {
+    return this.ultimo;
+  }
+  async guardarCursor(cursor: string) {
+    this.ultimo = cursor;
   }
 }

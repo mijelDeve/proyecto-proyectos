@@ -383,7 +383,7 @@ Al terminar cada etapa: ejecuta las pruebas, muestra capturas en 375 y 1440 px, 
 
 ## 14. Decisiones pendientes
 
-- [ ] Tecnología del sistema de tareas mensuales
+- [x] Tecnología del sistema de tareas mensuales
 - [x] Dónde se publicará la aplicación y su base de datos
 - [x] Método de acceso: enlace por correo, passkey o proveedor externo
 - [x] Nombre del producto

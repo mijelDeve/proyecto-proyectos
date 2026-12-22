@@ -15,6 +15,20 @@
       "when": 1797957674001,
       "tag": "0001_dependencias",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797963224793,
+      "tag": "0002_backlog",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797963515372,
+      "tag": "0003_sincronizacion_mis_tareas",
+      "breakpoints": true
     }
   ]
 }

@@ -9,7 +9,7 @@ import {
   tareaNoEncontrada,
   type ErrorDeProyectos,
 } from '../dominio/errores';
-import { editarTarea, type CambiosDeTarea, type Tarea } from '../dominio/tarea';
+import { editarTarea, estaProgramada, type CambiosDeTarea, type Tarea } from '../dominio/tarea';
 import type { DependenciasDeProyectos } from './dependencias';
 
 export type { CambioDeFechas } from '../dominio/cascada';
@@ -61,11 +61,23 @@ async function prepararEdicion(
   if (mismasFechas) return exito({ editada: editada.valor, movidas: [], plan: [] });
 
   const { tareas, dependencias } = await cronogramaDe(deps, tarea.proyectoId);
+  const nueva = editada.valor;
+  if (!estaProgramada(nueva) || !estaProgramada(tarea)) {
+    // Entrar o salir del backlog no mueve a nadie: una tarea del backlog no tiene dependencias
+    const enlazada = dependencias.some((d) => d.tareaPreviaId === id || d.tareaSiguienteId === id);
+    if (enlazada) {
+      return fallo(
+        error(
+          'dependencia_en_backlog',
+          `«${tarea.titulo}» tiene dependencias: quítalas antes de pasarla al backlog.`,
+          'fechaInicio',
+        ),
+      );
+    }
+    return exito({ editada: nueva, movidas: [], plan: [] });
+  }
   const plan = planificarFechas(tareas, dependencias, {
-    manual: {
-      tareaId: id,
-      fechas: { inicio: editada.valor.fechaInicio, fin: editada.valor.fechaFin },
-    },
+    manual: { tareaId: id, fechas: { inicio: nueva.fechaInicio, fin: nueva.fechaFin } },
   });
   if (!plan.ok) return plan;
   const porId = new Map(tareas.map((t) => [t.id, t]));

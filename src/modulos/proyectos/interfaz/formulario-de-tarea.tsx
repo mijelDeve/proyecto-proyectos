@@ -38,12 +38,18 @@ export function FormularioDeTarea({
   contexto,
   tarea,
   faseInicial = null,
+  enBacklog = false,
+  planificar = false,
 }: {
   abierta: boolean;
   alCambiar: (abierta: boolean) => void;
   contexto: Contexto;
   tarea?: Tarea;
   faseInicial?: string | null;
+  /** Una tarea nueva empieza en el backlog (sin fechas). */
+  enBacklog?: boolean;
+  /** Abre una tarea del backlog con las fechas a la vista, para planificarla. */
+  planificar?: boolean;
 }) {
   return (
     <Hoja
@@ -80,6 +86,8 @@ export function FormularioDeTarea({
           contexto={contexto}
           tarea={tarea}
           faseInicial={faseInicial}
+          enBacklog={enBacklog}
+          planificar={planificar}
           alGuardar={() => alCambiar(false)}
         />
       )}
@@ -91,25 +99,33 @@ function Contenido({
   contexto,
   tarea,
   faseInicial,
+  enBacklog,
+  planificar,
   alGuardar,
 }: {
   contexto: Contexto;
   tarea?: Tarea;
   faseInicial: string | null;
+  enBacklog: boolean;
+  planificar: boolean;
   alGuardar: () => void;
 }) {
   const [titulo, setTitulo] = useState(tarea?.titulo ?? '');
   const [tipo, setTipo] = useState<TipoDeTarea>(tarea?.tipo ?? 'tarea');
   const [estado, setEstado] = useState<EstadoDeTarea>(tarea?.estado ?? 'por_hacer');
   const [faseId, setFaseId] = useState(tarea?.faseId ?? faseInicial ?? '');
+  const [sinFechas, setSinFechas] = useState(
+    tarea ? tarea.fechaInicio === null && !planificar : enBacklog,
+  );
   const [inicio, setInicio] = useState<string>(tarea?.fechaInicio ?? contexto.hoy);
   const [fin, setFin] = useState<string>(tarea?.fechaFin ?? contexto.hoy);
   // Si las fechas cambian fuera del formulario (una cascada o «Deshacer»), se siguen
   const [guardadas, setGuardadas] = useState({ inicio: tarea?.fechaInicio, fin: tarea?.fechaFin });
   if (tarea && (tarea.fechaInicio !== guardadas.inicio || tarea.fechaFin !== guardadas.fin)) {
     setGuardadas({ inicio: tarea.fechaInicio, fin: tarea.fechaFin });
-    setInicio(tarea.fechaInicio);
-    setFin(tarea.fechaFin);
+    setSinFechas(tarea.fechaInicio === null);
+    setInicio(tarea.fechaInicio ?? contexto.hoy);
+    setFin(tarea.fechaFin ?? contexto.hoy);
   }
   const [avance, setAvance] = useState(String(tarea?.avance ?? 0));
   const [horas, setHoras] = useState(horasATexto(tarea?.minutosEstimados ?? null));
@@ -119,9 +135,12 @@ function Contenido({
   const cronograma = useCronograma();
 
   const esHito = tipo === 'hito';
+  // Un hito siempre tiene su fecha
+  const enElBacklog = sinFechas && !esHito;
   const reabriendo = tarea?.estado === 'hecha' && estado !== 'hecha';
   const finEfectivo = esHito ? inicio : fin;
-  const pasaElLimite = contexto.fechaLimite !== null && finEfectivo > contexto.fechaLimite;
+  const pasaElLimite =
+    !enElBacklog && contexto.fechaLimite !== null && finEfectivo > contexto.fechaLimite;
 
   function enviar(evento: React.FormEvent) {
     evento.preventDefault();
@@ -135,15 +154,16 @@ function Contenido({
       tipo,
       estado,
       faseId: faseId || null,
-      fechaInicio: inicio,
-      fechaFin: finEfectivo,
+      fechaInicio: enElBacklog ? null : inicio,
+      fechaFin: enElBacklog ? null : finEfectivo,
       descripcion,
       minutosEstimados: horasNumero === null ? null : Math.round(horasNumero * 60),
       // El avance solo se envía si la persona puede cambiarlo
       ...(!esHito && estado !== 'hecha' && { avance: Number(avance) }),
     };
     const cambiaFechas =
-      tarea !== undefined && (inicio !== tarea.fechaInicio || finEfectivo !== tarea.fechaFin);
+      tarea !== undefined &&
+      (datos.fechaInicio !== tarea.fechaInicio || datos.fechaFin !== tarea.fechaFin);
     iniciar(async () => {
       const r = !tarea
         ? await crearTarea(contexto.proyectoId, datos)
@@ -196,38 +216,53 @@ function Contenido({
         ]}
       />
 
-      <div className="grid grid-cols-2 gap-3">
-        <Campo etiqueta={esHito ? 'Fecha' : 'Inicio'} error={errores.fechaInicio}>
-          {(control) => (
-            <Entrada
-              {...control}
-              type="date"
-              value={inicio}
-              required
-              onChange={(e) => {
-                const nuevo = e.target.value;
-                // Conserva la duración al mover el inicio
-                if (nuevo && fin < nuevo) setFin(nuevo);
-                setInicio(nuevo);
-              }}
-            />
-          )}
-        </Campo>
-        {!esHito && (
-          <Campo etiqueta="Fin" error={errores.fechaFin}>
+      {!esHito && (
+        <Segmentado
+          nombre="fechas"
+          etiqueta="Fechas"
+          valor={sinFechas ? 'backlog' : 'con_fechas'}
+          alCambiar={(v) => setSinFechas(v === 'backlog')}
+          opciones={[
+            { valor: 'con_fechas', etiqueta: 'Con fechas' },
+            { valor: 'backlog', etiqueta: 'Backlog (sin fechas)' },
+          ]}
+        />
+      )}
+
+      {!enElBacklog && (
+        <div className="grid grid-cols-2 gap-3">
+          <Campo etiqueta={esHito ? 'Fecha' : 'Inicio'} error={errores.fechaInicio}>
             {(control) => (
               <Entrada
                 {...control}
                 type="date"
-                value={fin}
-                min={inicio}
+                value={inicio}
                 required
-                onChange={(e) => setFin(e.target.value)}
+                onChange={(e) => {
+                  const nuevo = e.target.value;
+                  // Conserva la duración al mover el inicio
+                  if (nuevo && fin < nuevo) setFin(nuevo);
+                  setInicio(nuevo);
+                }}
               />
             )}
           </Campo>
-        )}
-      </div>
+          {!esHito && (
+            <Campo etiqueta="Fin" error={errores.fechaFin}>
+              {(control) => (
+                <Entrada
+                  {...control}
+                  type="date"
+                  value={fin}
+                  min={inicio}
+                  required
+                  onChange={(e) => setFin(e.target.value)}
+                />
+              )}
+            </Campo>
+          )}
+        </div>
+      )}
       {pasaElLimite && contexto.fechaLimite && (
         <p
           role="status"
@@ -312,7 +347,14 @@ function Contenido({
         </Campo>
       )}
 
-      {tarea && <DependenciasDeLaTarea tarea={tarea} contexto={contexto} cronograma={cronograma} />}
+      {tarea &&
+        (tarea.fechaInicio === null ? (
+          <p className="text-secundario text-sm">
+            Las dependencias se añaden cuando la tarea tiene fechas.
+          </p>
+        ) : (
+          <DependenciasDeLaTarea tarea={tarea} contexto={contexto} cronograma={cronograma} />
+        ))}
 
       <Campo etiqueta="Descripción" error={errores.descripcion}>
         {(control) => (

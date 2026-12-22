@@ -22,6 +22,8 @@ export interface RepositorioDeTareas {
   buscar(id: string): Promise<Tarea | null>;
   /** Tareas vigentes de los proyectos, por orden. */
   deProyectos(proyectoIds: readonly string[]): Promise<Tarea[]>;
+  /** Todas, también las archivadas: para la sincronización con el sistema de tareas. */
+  todas(): Promise<Tarea[]>;
   siguienteOrden(proyectoId: string): Promise<number>;
   guardar(tarea: Tarea): Promise<void>;
   guardarVarias(tareas: readonly Tarea[]): Promise<void>;

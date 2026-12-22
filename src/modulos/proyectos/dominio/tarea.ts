@@ -23,9 +23,10 @@ export interface Tarea {
   readonly descripcion: string | null;
   readonly tipo: TipoDeTarea;
   readonly estado: EstadoDeTarea;
-  readonly fechaInicio: FechaLocal;
+  /** `null` en las tareas del backlog: aún sin fechas. Ambas fechas están o faltan juntas. */
+  readonly fechaInicio: FechaLocal | null;
   /** En un hito es igual a `fechaInicio`. */
-  readonly fechaFin: FechaLocal;
+  readonly fechaFin: FechaLocal | null;
   /** 0 a 100. Una tarea `hecha` siempre tiene 100. */
   readonly avance: number;
   readonly minutosEstimados: number | null;
@@ -44,8 +45,9 @@ export interface CambiosDeTarea {
   faseId?: string | null;
   tipo?: string;
   estado?: string;
-  fechaInicio?: string;
-  fechaFin?: string;
+  /** `null` en ambas fechas lleva la tarea al backlog. */
+  fechaInicio?: string | null;
+  fechaFin?: string | null;
   avance?: number;
   minutosEstimados?: number | null;
 }
@@ -57,6 +59,32 @@ type Campos = Omit<
 
 const esEnteroEntre = (valor: number, min: number, max: number) =>
   Number.isInteger(valor) && valor >= min && valor <= max;
+
+/** Ambas fechas o ninguna (backlog). Un hito siempre tiene su día. */
+function fechasDe(
+  base: Pick<Campos, 'fechaInicio' | 'fechaFin'>,
+  cambios: CambiosDeTarea,
+  tipo: TipoDeTarea,
+): Resultado<Pick<Campos, 'fechaInicio' | 'fechaFin'>, ErrorDeProyectos> {
+  const inicio = cambios.fechaInicio === undefined ? base.fechaInicio : cambios.fechaInicio;
+  // En un hito, el fin es el inicio
+  const fin =
+    tipo === 'hito' ? inicio : cambios.fechaFin === undefined ? base.fechaFin : cambios.fechaFin;
+  if (inicio === null && fin === null) {
+    if (tipo === 'hito') {
+      return fallo(error('hito_sin_fecha', 'Un hito necesita su fecha.', 'fechaInicio'));
+    }
+    return exito({ fechaInicio: null, fechaFin: null });
+  }
+  if (inicio === null || !esFechaLocal(inicio))
+    return fallo(error('fecha_invalida', 'Fecha de inicio no válida.', 'fechaInicio'));
+  if (fin === null || !esFechaLocal(fin))
+    return fallo(error('fecha_invalida', 'Fecha de fin no válida.', 'fechaFin'));
+  if (fin < inicio) {
+    return fallo(error('fechas_invertidas', 'El fin no puede ser anterior al inicio.', 'fechaFin'));
+  }
+  return exito({ fechaInicio: inicio, fechaFin: fin });
+}
 
 function aplicar(
   base: Campos,
@@ -89,16 +117,9 @@ function aplicar(
   if (!esUnoDe(ESTADOS_DE_TAREA, estado))
     return fallo(error('valor_no_permitido', 'Estado no válido.', 'estado'));
 
-  const fechaInicio = cambios.fechaInicio ?? base.fechaInicio;
-  if (!esFechaLocal(fechaInicio))
-    return fallo(error('fecha_invalida', 'Fecha de inicio no válida.', 'fechaInicio'));
-  // En un hito, el fin es el inicio
-  const fechaFin = tipo === 'hito' ? fechaInicio : (cambios.fechaFin ?? base.fechaFin);
-  if (!esFechaLocal(fechaFin))
-    return fallo(error('fecha_invalida', 'Fecha de fin no válida.', 'fechaFin'));
-  if (fechaFin < fechaInicio) {
-    return fallo(error('fechas_invertidas', 'El fin no puede ser anterior al inicio.', 'fechaFin'));
-  }
+  const fechas = fechasDe(base, cambios, tipo);
+  if (!fechas.ok) return fechas;
+  const { fechaInicio, fechaFin } = fechas.valor;
 
   const minutosEstimados =
     cambios.minutosEstimados === undefined ? base.minutosEstimados : cambios.minutosEstimados;
@@ -154,7 +175,7 @@ export interface NuevaTarea {
   id: string;
   proyectoId: string;
   orden: number;
-  /** Fecha por defecto: inicio y fin hoy. */
+  /** Fecha por defecto: inicio y fin hoy (salvo que lleguen ambas en `null`: backlog). */
   hoy: FechaLocal;
 }
 
@@ -172,7 +193,7 @@ export function crearTarea(
     fechaInicio: nueva.hoy,
     fechaFin:
       datos.fechaInicio !== undefined && datos.fechaFin === undefined
-        ? (datos.fechaInicio as FechaLocal)
+        ? (datos.fechaInicio as FechaLocal | null)
         : nueva.hoy,
     avance: 0,
     minutosEstimados: null,
@@ -221,10 +242,22 @@ export const moverAOrden = (tarea: Tarea, orden: number, ahora: Date): Tarea => 
   actualizadoEn: ahora,
 });
 
+/** Tarea con fechas: la que entra en el cronograma, la cascada y el Gantt. */
+export type TareaProgramada = Tarea & {
+  readonly fechaInicio: FechaLocal;
+  readonly fechaFin: FechaLocal;
+};
+
+export const estaProgramada = (tarea: Tarea): tarea is TareaProgramada =>
+  tarea.fechaInicio !== null && tarea.fechaFin !== null;
+
+/** En el backlog: aún sin fechas. */
+export const estaEnBacklog = (tarea: Tarea) => !estaProgramada(tarea);
+
 /** Sin terminar y con el fin ya pasado. */
 export const estaAtrasada = (tarea: Tarea, hoy: FechaLocal) =>
-  tarea.estado !== 'hecha' && tarea.fechaFin < hoy;
+  tarea.estado !== 'hecha' && tarea.fechaFin !== null && tarea.fechaFin < hoy;
 
 /** Termina después de la fecha límite del proyecto: se permite, con una advertencia visible. */
 export const superaFechaLimite = (tarea: Tarea, fechaLimite: FechaLocal | null) =>
-  fechaLimite !== null && tarea.fechaFin > fechaLimite;
+  fechaLimite !== null && tarea.fechaFin !== null && tarea.fechaFin > fechaLimite;

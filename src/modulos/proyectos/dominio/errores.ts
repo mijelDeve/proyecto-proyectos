@@ -25,7 +25,9 @@ export type CodigoDeErrorDeProyectos =
   | 'dependencia_no_encontrada'
   | 'empieza_antes_de_previa'
   | 'hecha_bloquea_cascada'
-  | 'deshacer_no_disponible';
+  | 'deshacer_no_disponible'
+  | 'hito_sin_fecha'
+  | 'dependencia_en_backlog';
 
 export type ErrorDeProyectos = ErrorDeNegocio<CodigoDeErrorDeProyectos>;
 

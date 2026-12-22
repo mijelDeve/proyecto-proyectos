@@ -3,7 +3,7 @@ import { exito, fallo, type Resultado } from '@/compartido/dominio/resultado';
 import { fechaCorta } from '@/compartido/dominio/texto-de-fecha';
 import { estaVigente, type Dependencia } from './dependencia';
 import { error, type ErrorDeProyectos } from './errores';
-import type { Tarea } from './tarea';
+import { estaProgramada, type Tarea, type TareaProgramada } from './tarea';
 
 export interface Fechas {
   inicio: FechaLocal;
@@ -19,13 +19,19 @@ export interface CambioDeFechas {
 }
 
 interface Grafo {
-  tareas: Map<string, Tarea>;
+  tareas: Map<string, TareaProgramada>;
   previas: Map<string, string[]>;
   siguientes: Map<string, string[]>;
 }
 
 function grafo(tareas: readonly Tarea[], dependencias: readonly Dependencia[]): Grafo {
-  const porId = new Map(tareas.filter((t) => t.archivadoEn === null).map((t) => [t.id, t]));
+  // Las tareas del backlog no tienen fechas ni dependencias: quedan fuera del cronograma
+  const porId = new Map(
+    tareas
+      .filter(estaProgramada)
+      .filter((t) => t.archivadoEn === null)
+      .map((t) => [t.id, t]),
+  );
   const previas = new Map<string, string[]>();
   const siguientes = new Map<string, string[]>();
   for (const d of dependencias) {
@@ -151,7 +157,12 @@ export function dependenciasIncumplidas(
   tareas: readonly Tarea[],
   dependencias: readonly Dependencia[],
 ): Dependencia[] {
-  const porId = new Map(tareas.filter((t) => t.archivadoEn === null).map((t) => [t.id, t]));
+  const porId = new Map(
+    tareas
+      .filter(estaProgramada)
+      .filter((t) => t.archivadoEn === null)
+      .map((t) => [t.id, t]),
+  );
   return dependencias.filter((d) => {
     const previa = porId.get(d.tareaPreviaId);
     const siguiente = porId.get(d.tareaSiguienteId);

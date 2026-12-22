@@ -109,6 +109,11 @@ export class RepositorioDrizzleDeTareas implements RepositorioDeTareas {
     return filas.map(aTarea);
   }
 
+  async todas() {
+    const filas = await this.bd.select().from(tablaDeTareas).orderBy(asc(tablaDeTareas.orden));
+    return filas.map(aTarea);
+  }
+
   async siguienteOrden(proyectoId: string) {
     const [fila] = await this.bd
       .select({ mayor: max(tablaDeTareas.orden) })

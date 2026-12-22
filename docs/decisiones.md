@@ -130,6 +130,74 @@ El destino «Reuniones» sigue oculto en la navegación hasta la etapa 3.
 
 `drizzle.config.ts` resuelve `server-only` a un módulo vacío, como ya hacían las pruebas de integración: el esquema de proyectos importa el índice de clientes, que exporta interfaz.
 
-## Pendiente
+## Backlog
 
-- Tecnología del sistema de tareas mensuales (§14): no bloquea; se construye solo el contrato HTTP.
+### Tareas sin fecha
+
+El backlog son las tareas del proyecto sin fechas: `fecha_inicio` y `fecha_fin` admiten nulo, pero la base exige las dos o ninguna (`tareas_backlog_check`). No hay una tabla ni un estado aparte; «Planificar» es ponerle fechas.
+
+- Un hito siempre tiene fecha (`hito_sin_fecha` en el dominio y `tareas_hito_con_fecha_check` en la base).
+- Las tareas del backlog no salen en el Gantt, en la lista por semanas, en la línea de tiempo ni en el rango de su fase. En «Hoy» solo salen si están en curso.
+- No se atrasan ni pasan la fecha límite.
+- No se enlazan: crear una dependencia con una tarea del backlog falla con `dependencia_en_backlog`. Una tarea con dependencias no puede volver al backlog; antes hay que quitarlas.
+- Entrar o salir del backlog no mueve otras tareas.
+
+### Dónde se ve
+
+En la vista «Tareas», la sección «Backlog» va debajo de las fases. Tiene su propia creación rápida; las del backlog salen solo ahí, no en su fase. En el formulario, «Fechas: Con fechas / Backlog (sin fechas)» las pone o las quita. Se ofrece solo en tareas, porque un hito siempre tiene fecha. El menú de cada tarea del backlog tiene «Planificar», que abre el formulario con las fechas a la vista.
+
+## Sincronización con Mis Tareas (§14)
+
+El sistema de tareas mensuales es **Mis Tareas** (`proyecto-organizacion-diaria`), por su API v1. Puerto `SistemaDeTareas` en `aplicacion/puertos`, adaptador `SistemaDeTareasHttp`; el dominio no cambia.
+
+### Qué se envía
+
+Cada tarea del proyecto, hitos y backlog incluidos, tiene una copia en Mis Tareas:
+
+| Mis Tareas    | Proyectos                                                                          |
+| ------------- | ---------------------------------------------------------------------------------- |
+| `externalId`  | `tarea-<id>`                                                                       |
+| `title`       | título                                                                             |
+| `description` | descripción, recortada a 2000 caracteres                                           |
+| `dueDate`     | fecha de fin; `null` en el backlog                                                 |
+| `priority`    | prioridad del proyecto (`baja/media/alta` → `low/medium/high`)                     |
+| `status`      | `por_hacer` y `bloqueada` → `todo`, `en_curso` → `in_progress`, `hecha` → `done`   |
+| `sourceGroup` | nombre del proyecto: Mis Tareas lo muestra en la etiqueta y permite filtrar por él |
+| `externalUrl` | enlace a la tarea si se define `PROYECTOS_URL_PUBLICA`                             |
+
+- Archivar una tarea, o su proyecto, la **elimina** en Mis Tareas. Si se desarchiva, se vuelve a crear.
+- Renombrar el proyecto actualiza el `sourceGroup` de todas sus tareas.
+
+### Cuándo
+
+- Después de cada Server Action que guarda (`after()`), sin hacer esperar la respuesta.
+- Cada `MIS_TAREAS_INTERVALO_SEGUNDOS` (60 por defecto), desde `src/instrumentation.ts`.
+- Si faltan `MIS_TAREAS_URL` o `MIS_TAREAS_CLAVE`, no se sincroniza. Así pasa en desarrollo, en las pruebas y en los e2e.
+- Solo corre una sincronización a la vez. Si se pide otra mientras corre, se repite al terminar.
+
+### Cómo sabe qué enviar
+
+La tabla `copias_en_mis_tareas` guarda, por tarea, el id remoto y la última carga enviada (JSON). Se envía solo si la carga actual es distinta. No depende de marcas de tiempo, así que también detecta cambios del proyecto, como el nombre o la prioridad.
+
+### Lo que vuelve
+
+Solo vuelve el **estado**. Se consulta `GET /tasks?updatedSince=<cursor>`, y el cursor (el `updatedAt` más reciente visto) se guarda en `estado_de_sincronizacion`.
+
+- Reabrir en Mis Tareas una tarea hecha la deja `por_hacer` con **avance 0**.
+- `todo` en Mis Tareas no saca a una tarea de `bloqueada`.
+- **Conflictos:** si el estado cambió en los dos lados desde el último envío, gana el de Proyectos, que se envía después.
+
+### Errores
+
+- **Sin conexión**, clave inválida, 409, 429 o 5xx: se corta la vuelta sin registrar nada y se reintenta en la siguiente. El aviso en el log sale al perder la conexión y al recuperarla, no en cada vuelta.
+- **400 (datos rechazados):** se guarda el mensaje en la copia y no se reintenta hasta que la tarea cambie.
+- **404 al actualizar** (la eliminaron en Mis Tareas): no se recrea de inmediato. Se vuelve a crear cuando la tarea cambie aquí.
+- `POST` es idempotente por `externalId`. Si la tarea ya existía, por un envío anterior que no llegó a registrarse, se actualiza a continuación.
+
+### Docker
+
+Cada aplicación tiene su propio compose. Mis Tareas crea la red `mis-tareas-api` con el alias `mis-tareas`. Proyectos se une a ella solo con `docker-compose.mis-tareas.yml`, que se activa con `COMPOSE_FILE` en el `.env`. Así, Proyectos arranca igual aunque Mis Tareas no exista.
+
+### Arquitectura
+
+`src/instrumentation.ts` es un elemento nuevo de ESLint (`arranque`) que solo puede importar la composición. Se declara con `mode: 'file'`, la única forma que este plugin admite para un elemento de un solo archivo; el plugin avisa de que está obsoleto. Esto no relaja ninguna regla existente.

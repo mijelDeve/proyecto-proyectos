@@ -18,6 +18,7 @@ import { cn } from '@/compartido/interfaz/utilidades';
 import type { DetalleDeProyecto } from '../aplicacion/consultas';
 import { BarraDeAvance } from './barra-de-avance';
 import { ESTADO_DE_PROYECTO, PRIORIDAD, TIPO_DE_PROYECTO } from './etiquetas';
+import { estaProgramada } from '../dominio/tarea';
 import { FormularioDeProyecto, type OpcionDeCliente } from './formulario-de-proyecto';
 import { VistaDeCronograma } from './cronograma/vista-de-cronograma';
 import { ListaDeTareas } from './lista-de-tareas';
@@ -160,6 +161,7 @@ function Resumen({ detalle }: { detalle: DetalleDeProyecto }) {
   const tareas = grupos.flatMap((g) => g.tareas);
   const porId = new Map(tareas.map((t) => [t.id, t]));
   const hitos = tareas
+    .filter(estaProgramada)
     .filter((t) => t.tipo === 'hito' && t.estado !== 'hecha')
     .sort((a, b) => a.fechaInicio.localeCompare(b.fechaInicio));
   const requierenAtencion = [...new Set([...detalle.atrasadas, ...detalle.fueraDePlazo])].map(
@@ -196,7 +198,7 @@ function Resumen({ detalle }: { detalle: DetalleDeProyecto }) {
                 >
                   <span className="truncate font-medium lg:flex-1">{t.titulo}</span>
                   <span className="flex flex-wrap gap-x-3 text-[13px] font-semibold">
-                    {detalle.atrasadas.includes(t.id) && (
+                    {detalle.atrasadas.includes(t.id) && t.fechaFin && (
                       <span className="text-atrasado inline-flex items-center gap-1 tabular-nums">
                         <AlertCircleIcon aria-hidden className="size-4" />
                         Vencía {fechaConDia(t.fechaFin, hoy)}

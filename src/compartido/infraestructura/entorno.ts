@@ -1,6 +1,10 @@
 import 'server-only';
 import { z } from 'zod';
 
+/** Una variable vacía (`MIS_TAREAS_URL=`) cuenta como no definida. */
+const vacioComoAusente = <T extends z.ZodType>(tipo: T) =>
+  z.preprocess((v) => (v === '' ? undefined : v), tipo.optional());
+
 const esquema = z.object({
   DATABASE_URL: z.url({
     protocol: /^postgres(ql)?$/,
@@ -17,6 +21,16 @@ const esquema = z.object({
         return false;
       }
     }, 'APP_TIMEZONE debe ser una zona IANA, como America/Lima.'),
+  // Sincronización con Mis Tareas: sin URL y clave, no se sincroniza
+  MIS_TAREAS_URL: vacioComoAusente(
+    z.url({ protocol: /^https?$/, error: 'MIS_TAREAS_URL debe ser una URL http o https.' }),
+  ),
+  MIS_TAREAS_CLAVE: vacioComoAusente(z.string().min(16, 'MIS_TAREAS_CLAVE es demasiado corta.')),
+  MIS_TAREAS_INTERVALO_SEGUNDOS: z.coerce.number().int().min(15).max(3600).default(60),
+  // Dirección pública de Proyectos, para el enlace «Abrir en proyectos» de Mis Tareas
+  PROYECTOS_URL_PUBLICA: vacioComoAusente(
+    z.url({ protocol: /^https?$/, error: 'PROYECTOS_URL_PUBLICA debe ser una URL http o https.' }),
+  ),
 });
 
 export type Entorno = z.infer<typeof esquema>;

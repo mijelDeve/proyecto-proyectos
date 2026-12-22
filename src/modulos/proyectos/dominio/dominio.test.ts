@@ -7,6 +7,7 @@ import {
   crearTarea,
   editarTarea,
   estaAtrasada,
+  estaProgramada,
   superaFechaLimite,
   type CambiosDeTarea,
   type Tarea,
@@ -168,6 +169,37 @@ describe('tarea', () => {
     expect(superaFechaLimite(t, f('2026-12-19'))).toBe(true);
     expect(superaFechaLimite(t, f('2026-12-20'))).toBe(false);
     expect(superaFechaLimite(t, null)).toBe(false);
+  });
+
+  it('en el backlog no tiene fechas, no se atrasa y se puede planificar después', () => {
+    const t = tarea({ fechaInicio: null, fechaFin: null });
+    expect(t).toMatchObject({ fechaInicio: null, fechaFin: null });
+    expect(estaProgramada(t)).toBe(false);
+    expect(estaAtrasada(t, hoy)).toBe(false);
+    expect(superaFechaLimite(t, f('2026-01-01'))).toBe(false);
+    const planificada = editarTarea(
+      t,
+      { fechaInicio: '2026-12-22', fechaFin: '2026-12-24' },
+      ahora,
+    );
+    expect(planificada.ok && estaProgramada(planificada.valor)).toBe(true);
+    const devuelta = editarTarea(t, { fechaInicio: null, fechaFin: null }, ahora);
+    expect(devuelta.ok && devuelta.valor.fechaInicio).toBeNull();
+  });
+
+  it('las dos fechas van juntas y un hito siempre tiene fecha', () => {
+    const soloUna = crearTarea(
+      { id: 'x', proyectoId: 'p1', orden: 1, hoy },
+      { titulo: 'a', fechaInicio: '2026-12-22', fechaFin: null },
+      ahora,
+    );
+    expect(!soloUna.ok && soloUna.error.codigo).toBe('fecha_invalida');
+    const hito = crearTarea(
+      { id: 'x', proyectoId: 'p1', orden: 1, hoy },
+      { titulo: 'a', tipo: 'hito', fechaInicio: null, fechaFin: null },
+      ahora,
+    );
+    expect(!hito.ok && hito.error.codigo).toBe('hito_sin_fecha');
   });
 });
 

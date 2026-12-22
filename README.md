@@ -34,6 +34,25 @@ docker compose up -d --build
 
 Levanta PostgreSQL y la aplicación; al arrancar se aplican las migraciones pendientes. Para actualizar: `git pull && docker compose up -d --build`.
 
+### Sincronizar con Mis Tareas
+
+Cada tarea se copia en Mis Tareas con el nombre del proyecto en su etiqueta, y los cambios de estado hechos allí vuelven aquí. Detalles en [`docs/decisiones.md`](docs/decisiones.md#sincronización-con-mis-tareas-14).
+
+1. Genera una clave: `openssl rand -hex 32`.
+2. En el `.env` de **Mis Tareas**, añade `API_KEYS=proyectos:<clave>` y levántalo con `docker compose up -d --build`. Esto crea la red `mis-tareas-api`.
+3. En el `.env` de **Proyectos**:
+
+   ```bash
+   COMPOSE_FILE=docker-compose.yml:docker-compose.mis-tareas.yml
+   MIS_TAREAS_URL=http://mis-tareas:3000
+   MIS_TAREAS_CLAVE=<clave>
+   PROYECTOS_URL_PUBLICA=http://<IP de Tailscale>:3400   # opcional: enlace «Abrir en proyectos»
+   ```
+
+4. `docker compose up -d --build`. Los registros dicen `[mis-tareas] …` si no logra conectarse.
+
+Si Mis Tareas está en otro servidor, no hace falta `COMPOSE_FILE`: pon en `MIS_TAREAS_URL` su dirección dentro de la red privada.
+
 ## Comandos
 
 | Comando                                                 | Función                                                |

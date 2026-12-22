@@ -36,8 +36,8 @@ export const aTarea = (fila: typeof tablaDeTareas.$inferSelect): Tarea => ({
   ...fila,
   tipo: fila.tipo as TipoDeTarea,
   estado: fila.estado as EstadoDeTarea,
-  fechaInicio: fila.fechaInicio as FechaLocal,
-  fechaFin: fila.fechaFin as FechaLocal,
+  fechaInicio: fila.fechaInicio as FechaLocal | null,
+  fechaFin: fila.fechaFin as FechaLocal | null,
 });
 
 export const aDependencia = (fila: typeof tablaDeDependencias.$inferSelect): Dependencia => ({

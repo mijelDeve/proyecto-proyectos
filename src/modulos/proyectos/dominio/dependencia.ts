@@ -1,6 +1,6 @@
 import { exito, fallo, type Resultado } from '@/compartido/dominio/resultado';
 import { error, tareaNoEncontrada, type ErrorDeProyectos } from './errores';
-import type { Tarea } from './tarea';
+import { estaProgramada, type Tarea } from './tarea';
 
 /** Fin → inicio: la siguiente empieza, como mínimo, el día posterior al fin de la previa. */
 export interface Dependencia {
@@ -52,6 +52,15 @@ export function crearDependencia(
   if (previa.proyectoId !== siguiente.proyectoId) {
     return fallo(
       error('dependencia_entre_proyectos', 'Solo se enlazan tareas del mismo proyecto.'),
+    );
+  }
+  if (!estaProgramada(previa) || !estaProgramada(siguiente)) {
+    const sinFechas = estaProgramada(previa) ? siguiente : previa;
+    return fallo(
+      error(
+        'dependencia_en_backlog',
+        `«${sinFechas.titulo}» está en el backlog: ponle fechas antes de enlazarla.`,
+      ),
     );
   }
   const vigentes = existentes.filter(estaVigente);

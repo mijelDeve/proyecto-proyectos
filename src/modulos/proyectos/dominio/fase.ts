@@ -1,7 +1,7 @@
 import { fechaMaxima, fechaMinima, type FechaLocal } from '@/compartido/dominio/fecha-local';
 import { exito, fallo, type Resultado } from '@/compartido/dominio/resultado';
 import { error, type ErrorDeProyectos } from './errores';
-import type { Tarea } from './tarea';
+import { estaProgramada, type Tarea } from './tarea';
 
 export const NOMBRE_DE_FASE_MAXIMO = 80;
 
@@ -65,7 +65,8 @@ export function renombrarFase(
 export function rangoDeFase(
   tareas: readonly Tarea[],
 ): { inicio: FechaLocal; fin: FechaLocal } | null {
-  const vigentes = tareas.filter((t) => t.archivadoEn === null);
+  // Las del backlog no tienen fechas: no cuentan para el rango
+  const vigentes = tareas.filter((t) => t.archivadoEn === null).filter(estaProgramada);
   if (vigentes.length === 0) return null;
   return vigentes.reduce(
     (rango, t) => ({

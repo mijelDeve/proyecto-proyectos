@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
 import { z } from 'zod';
 import {
   desdeResultado,
@@ -9,6 +10,7 @@ import {
   type ResultadoDeAccion,
 } from '@/compartido/interfaz/resultado-de-accion';
 import { proyectos } from '@/composicion/contenedor';
+import { sincronizarConMisTareas } from '@/composicion/sincronizacion';
 import type { CambioDeFechas } from '../dominio/cascada';
 
 const id = z.string().max(100);
@@ -32,8 +34,8 @@ const cambiosDeTarea = z.object({
   faseId: texto(100).nullish(),
   tipo: texto(20).optional(),
   estado: texto(20).optional(),
-  fechaInicio: fecha.optional(),
-  fechaFin: fecha.optional(),
+  fechaInicio: fecha.nullish(),
+  fechaFin: fecha.nullish(),
   avance: z.number({ error: 'El avance debe ser un número.' }).optional(),
   minutosEstimados: z.number({ error: 'La estimación debe ser un número.' }).nullish(),
 });
@@ -41,7 +43,11 @@ const cambiosDeTarea = z.object({
 const direccion = z.enum(['arriba', 'abajo']);
 
 function despues<T>(resultado: { ok: boolean }, valor: ResultadoDeAccion<T>): ResultadoDeAccion<T> {
-  if (resultado.ok) revalidatePath('/', 'layout');
+  if (resultado.ok) {
+    revalidatePath('/', 'layout');
+    // Mis Tareas se pone al día después de responder, sin hacer esperar a la persona
+    after(sincronizarConMisTareas);
+  }
   return valor;
 }
 

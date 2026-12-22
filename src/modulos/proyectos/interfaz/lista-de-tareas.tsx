@@ -23,9 +23,17 @@ import {
 import { BarraDeAvance } from './barra-de-avance';
 import { FilaDeTarea } from './fila-de-tarea';
 import { FormularioDeTarea } from './formulario-de-tarea';
+import { estaProgramada } from '../dominio/tarea';
 import { MenuDeAcciones } from './menu-de-acciones';
 
-type Editor = { tarea?: Tarea; faseId: string | null } | null;
+type Editor = {
+  tarea?: Tarea;
+  faseId: string | null;
+  /** Tarea nueva en el backlog. */
+  enBacklog?: boolean;
+  /** Abre una tarea del backlog con las fechas a la vista, para planificarla. */
+  planificar?: boolean;
+} | null;
 
 /** Vista «Tareas»: crear rápido, tareas agrupadas por fase y gestión de fases. */
 export function ListaDeTareas({
@@ -37,6 +45,7 @@ export function ListaDeTareas({
 }) {
   const { proyecto, fases, grupos, hoy } = detalle;
   const todas = grupos.flatMap((g) => g.tareas);
+  const backlog = todas.filter((t) => !estaProgramada(t));
   const [editor, setEditor] = useState<Editor>(() => {
     const tarea = todas.find((t) => t.id === tareaInicial);
     return tarea ? { tarea, faseId: tarea.faseId } : null;
@@ -79,6 +88,9 @@ export function ListaDeTareas({
       ) : (
         grupos.map((grupo, indice) => {
           const fase = grupo.fase;
+          // Las del backlog se listan aparte
+          const programadas = grupo.tareas.filter(estaProgramada);
+          if (!fase && programadas.length === 0) return null;
           return (
             <section
               key={fase?.id ?? 'sin-fase'}
@@ -126,13 +138,15 @@ export function ListaDeTareas({
                   />
                 )}
               </div>
-              {grupo.tareas.length === 0 ? (
+              {programadas.length === 0 ? (
                 <p className="rounded-panel border-borde-fuerte/60 text-secundario border border-dashed px-4 py-3 text-sm">
-                  Sin tareas en esta fase.
+                  {grupo.tareas.length === 0
+                    ? 'Sin tareas en esta fase.'
+                    : 'Sus tareas están en el backlog, sin fechas.'}
                 </p>
               ) : (
                 <ul className="rounded-panel border-borde bg-superficie border">
-                  {grupo.tareas.map((tarea, i) => (
+                  {programadas.map((tarea, i) => (
                     <FilaDeTarea
                       key={tarea.id}
                       tarea={tarea}
@@ -156,7 +170,7 @@ export function ListaDeTareas({
                               },
                               {
                                 etiqueta: 'Bajar',
-                                deshabilitada: i === grupo.tareas.length - 1,
+                                deshabilitada: i === programadas.length - 1,
                                 alElegir: () => ejecutar(() => moverTarea(tarea.id, 'abajo')),
                               },
                               {
@@ -177,6 +191,66 @@ export function ListaDeTareas({
         })
       )}
 
+      <section aria-labelledby="grupo-backlog" className="flex flex-col gap-2">
+        <div className="flex min-h-9 items-center gap-3">
+          <h3 id="grupo-backlog" className="font-semibold">
+            Backlog
+          </h3>
+          <span className="text-secundario text-[13px] tabular-nums">
+            {backlog.length === 1 ? '1 tarea' : `${backlog.length} tareas`}
+          </span>
+        </div>
+        <p className="text-secundario -mt-1 text-[13px]">
+          Tareas sin fechas: no salen en el Gantt ni en «Hoy» hasta que las planifiques.
+        </p>
+        {!archivado && (
+          <CreacionRapida
+            id="backlog"
+            proyectoId={proyecto.id}
+            fases={fases}
+            backlog
+            alAbrirFormulario={(faseId) => setEditor({ faseId, enBacklog: true })}
+          />
+        )}
+        {backlog.length > 0 && (
+          <ul className="rounded-panel border-borde bg-superficie border">
+            {backlog.map((tarea) => (
+              <FilaDeTarea
+                key={tarea.id}
+                tarea={tarea}
+                hoy={hoy}
+                atrasada={false}
+                fueraDePlazo={false}
+                alAbrir={() => setEditor({ tarea, faseId: tarea.faseId })}
+                acciones={
+                  !archivado && (
+                    <MenuDeAcciones
+                      etiqueta={`Acciones de «${tarea.titulo}»`}
+                      acciones={[
+                        {
+                          etiqueta: 'Planificar',
+                          alElegir: () =>
+                            setEditor({ tarea, faseId: tarea.faseId, planificar: true }),
+                        },
+                        {
+                          etiqueta: 'Editar',
+                          alElegir: () => setEditor({ tarea, faseId: tarea.faseId }),
+                        },
+                        {
+                          etiqueta: 'Archivar',
+                          alElegir: () =>
+                            ejecutar(() => archivarTarea(tarea.id, true), 'Tarea archivada.'),
+                        },
+                      ]}
+                    />
+                  )
+                }
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+
       {!archivado && (
         <div>
           <Boton variante="fantasma" onClick={() => setFaseEnEdicion('nueva')}>
@@ -193,6 +267,8 @@ export function ListaDeTareas({
         // Siempre la versión actual: una cascada o «Deshacer» cambian sus fechas con el panel abierto
         tarea={editor?.tarea && (todas.find((t) => t.id === editor.tarea!.id) ?? editor.tarea)}
         faseInicial={editor?.faseId ?? null}
+        enBacklog={editor?.enBacklog}
+        planificar={editor?.planificar}
       />
       <EditorDeFase
         proyectoId={proyecto.id}
@@ -205,12 +281,17 @@ export function ListaDeTareas({
 
 /** Crear una tarea escribiendo solo el título y pulsando Intro. */
 function CreacionRapida({
+  id = 'rapida',
   proyectoId,
   fases,
+  backlog = false,
   alAbrirFormulario,
 }: {
+  id?: string;
   proyectoId: string;
   fases: Fase[];
+  /** Crea la tarea en el backlog, sin fechas. */
+  backlog?: boolean;
   alAbrirFormulario: (faseId: string | null) => void;
 }) {
   const [titulo, setTitulo] = useState('');
@@ -225,7 +306,11 @@ function CreacionRapida({
         e.preventDefault();
         if (pendiente) return;
         iniciar(async () => {
-          const r = await crearTarea(proyectoId, { titulo, faseId: faseId || null });
+          const r = await crearTarea(proyectoId, {
+            titulo,
+            faseId: faseId || null,
+            ...(backlog && { fechaInicio: null, fechaFin: null }),
+          });
           if (!r.ok) {
             setError(r.campos?.titulo ?? r.mensaje);
             return;
@@ -238,21 +323,25 @@ function CreacionRapida({
       className="flex flex-col gap-2 sm:flex-row sm:items-start"
     >
       <div className="flex-1">
-        <label htmlFor="titulo-rapido" className="sr-only">
-          Título de la nueva tarea
+        <label htmlFor={`titulo-${id}`} className="sr-only">
+          {backlog ? 'Nueva tarea del backlog' : 'Título de la nueva tarea'}
         </label>
         <Entrada
           ref={entrada}
-          id="titulo-rapido"
-          placeholder="Nueva tarea: escribe el título y pulsa Intro"
+          id={`titulo-${id}`}
+          placeholder={
+            backlog
+              ? 'Al backlog: escribe el título y pulsa Intro'
+              : 'Nueva tarea: escribe el título y pulsa Intro'
+          }
           value={titulo}
           onChange={(e) => setTitulo(e.target.value)}
           enterKeyHint="send"
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? 'titulo-rapido-error' : undefined}
+          aria-describedby={error ? `titulo-${id}-error` : undefined}
         />
         {error && (
-          <p id="titulo-rapido-error" className="text-atrasado mt-1 text-[13px]">
+          <p id={`titulo-${id}-error`} className="text-atrasado mt-1 text-[13px]">
             {error}
           </p>
         )}
@@ -260,11 +349,11 @@ function CreacionRapida({
       <div className="flex gap-2">
         {fases.length > 0 && (
           <>
-            <label htmlFor="fase-rapida" className="sr-only">
+            <label htmlFor={`fase-${id}`} className="sr-only">
               Fase
             </label>
             <Selector
-              id="fase-rapida"
+              id={`fase-${id}`}
               value={faseId}
               onChange={(e) => setFaseId(e.target.value)}
               className="sm:w-44"
@@ -279,9 +368,13 @@ function CreacionRapida({
           </>
         )}
         <Boton variante="principal" type="submit" disabled={pendiente}>
-          Añadir
+          {backlog ? 'Añadir al backlog' : 'Añadir'}
         </Boton>
-        <Boton variante="fantasma" onClick={() => alAbrirFormulario(faseId || null)}>
+        <Boton
+          variante="fantasma"
+          onClick={() => alAbrirFormulario(faseId || null)}
+          aria-label={backlog ? 'Más datos de la tarea del backlog' : undefined}
+        >
           Más datos
         </Boton>
       </div>

@@ -54,7 +54,9 @@ export function FilaDeTarea({
               <span className="truncate">{proyecto.nombre}</span>
             </span>
           )}
-          {atrasada ? (
+          {tarea.fechaInicio === null || tarea.fechaFin === null ? (
+            <span className="lg:w-36">Sin fechas</span>
+          ) : atrasada ? (
             <span className="text-atrasado inline-flex items-center gap-1 font-semibold tabular-nums lg:w-36">
               <AlertCircleIcon aria-hidden className="size-4" />
               Vencía {fechaConDia(tarea.fechaFin, hoy)}

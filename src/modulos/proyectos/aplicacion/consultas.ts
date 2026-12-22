@@ -10,7 +10,13 @@ import { avanceDelProyecto } from '../dominio/avance';
 import type { Dependencia } from '../dominio/dependencia';
 import { rangoDeFase, type Fase } from '../dominio/fase';
 import { estaEnMarcha, type Proyecto } from '../dominio/proyecto';
-import { estaAtrasada, superaFechaLimite, type Tarea } from '../dominio/tarea';
+import {
+  estaAtrasada,
+  estaProgramada,
+  superaFechaLimite,
+  type Tarea,
+  type TareaProgramada,
+} from '../dominio/tarea';
 import type { EstadoDeProyecto, TipoDeProyecto } from '../dominio/valores';
 import type { DependenciasDeProyectos } from './dependencias';
 
@@ -151,7 +157,8 @@ export async function obtenerPanelDeHoy(deps: DependenciasDeProyectos): Promise<
       (t) =>
         t.tipo === 'tarea' &&
         t.estado !== 'hecha' &&
-        (t.estado === 'en_curso' || t.fechaInicio <= dia),
+        // Del backlog, solo las que ya están en curso
+        (t.estado === 'en_curso' || (t.fechaInicio !== null && t.fechaInicio <= dia)),
     )
     .map((tarea) => ({
       tarea,
@@ -161,12 +168,14 @@ export async function obtenerPanelDeHoy(deps: DependenciasDeProyectos): Promise<
     .sort(
       (a, b) =>
         Number(b.atrasada) - Number(a.atrasada) ||
-        a.tarea.fechaFin.localeCompare(b.tarea.fechaFin) ||
+        // Las del backlog (sin fin) van después
+        (a.tarea.fechaFin ?? '9999').localeCompare(b.tarea.fechaFin ?? '9999') ||
         a.tarea.orden - b.tarea.orden,
     );
 
   const entregas: Entrega[] = [
     ...tareas
+      .filter(estaProgramada)
       .filter((t) => t.tipo === 'hito' && t.estado !== 'hecha' && t.fechaInicio <= hasta)
       .map((tarea) => ({
         tipo: 'hito' as const,
@@ -198,7 +207,7 @@ export interface FilaDeLineaDeTiempo {
   fin: FechaLocal;
   avance: number | null;
   /** Hitos pendientes. */
-  hitos: Tarea[];
+  hitos: TareaProgramada[];
 }
 
 export interface EntregaDeLaSemana {
@@ -234,7 +243,9 @@ export async function obtenerLineaDeTiempo(deps: DependenciasDeProyectos): Promi
       inicio,
       fin,
       avance: avanceDelProyecto(propias),
-      hitos: propias.filter((t) => t.tipo === 'hito' && t.estado !== 'hecha'),
+      hitos: propias
+        .filter(estaProgramada)
+        .filter((t) => t.tipo === 'hito' && t.estado !== 'hecha'),
     };
   });
 

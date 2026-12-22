@@ -36,6 +36,11 @@ services:
       DATABASE_URL: postgresql://proyectos:${POSTGRES_PASSWORD:-proyectos}@db:5432/proyectos
       APP_TIMEZONE: ${APP_TIMEZONE:-America/Lima}
       TZ: ${APP_TIMEZONE:-America/Lima}
+      # Sincronización con Mis Tareas (opcional; ver docker-compose.mis-tareas.yml)
+      MIS_TAREAS_URL: ${MIS_TAREAS_URL:-}
+      MIS_TAREAS_CLAVE: ${MIS_TAREAS_CLAVE:-}
+      MIS_TAREAS_INTERVALO_SEGUNDOS: ${MIS_TAREAS_INTERVALO_SEGUNDOS:-60}
+      PROYECTOS_URL_PUBLICA: ${PROYECTOS_URL_PUBLICA:-}
     # Sin login: por defecto solo se publica en 127.0.0.1.
     # Pon APP_BIND con la IP de tu VPN (por ejemplo, la de Tailscale) del servidor.
     ports:
