@@ -5,12 +5,14 @@ import { RelojDelSistema } from '@/compartido/infraestructura/reloj-del-sistema'
 import { nuevoUuid } from '@/compartido/infraestructura/uuid';
 import * as casosDeClientes from '@/modulos/clientes/aplicacion/casos-de-uso';
 import { RepositorioDrizzleDeClientes } from '@/modulos/clientes/infraestructura/repositorio-drizzle';
+import { autorizaClave } from '@/compartido/infraestructura/clave-de-api';
 import * as consultasDeProyectos from '@/modulos/proyectos/aplicacion/consultas';
 import type { DependenciasDeProyectos } from '@/modulos/proyectos/aplicacion/dependencias';
 import * as casosDeFases from '@/modulos/proyectos/aplicacion/fases';
 import * as casosDeProyectos from '@/modulos/proyectos/aplicacion/proyectos';
 import * as casosDeTareas from '@/modulos/proyectos/aplicacion/tareas';
 import * as cronograma from '@/modulos/proyectos/aplicacion/cronograma';
+import { listarEventos } from '@/modulos/proyectos/aplicacion/eventos';
 import { DirectorioDrizzleDeClientes } from '@/modulos/proyectos/infraestructura/directorio-de-clientes';
 import {
   RepositorioDrizzleDeDependencias,
@@ -79,4 +81,9 @@ export const proyectos = enlazar(dependenciasDeProyectos, {
   obtenerPanelDeHoy: consultasDeProyectos.obtenerPanelDeHoy,
   proyectosDeCliente: consultasDeProyectos.proyectosDeCliente,
   obtenerLineaDeTiempo: consultasDeProyectos.obtenerLineaDeTiempo,
+  listarEventos,
 });
+
+/** ¿La petición trae la clave de solo lectura del calendario? */
+export const autorizaAlCalendario = (peticion: Request) =>
+  autorizaClave(peticion.headers.get('authorization'), entorno().CALENDARIO_CLAVE_HASH);

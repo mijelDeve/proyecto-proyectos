@@ -53,6 +53,13 @@ Cada tarea se copia en Mis Tareas con el nombre del proyecto en su etiqueta, y l
 
 Si Mis Tareas está en otro servidor, no hace falta `COMPOSE_FILE`: pon en `MIS_TAREAS_URL` su dirección dentro de la red privada.
 
+### Conectar Calendario
+
+Calendario lee los hitos y las entregas en `GET /api/v1/eventos`, con una clave de solo lectura.
+
+1. Genera una clave (`openssl rand -hex 32`) y ponla en el `.env` de **Calendario** como `PROYECTOS_CLAVE`.
+2. Aquí se guarda solo su hash: `CALENDARIO_CLAVE_HASH=<hash>`, que se obtiene con `printf %s '<clave>' | sha256sum`.
+
 ## Comandos
 
 | Comando                                                 | Función                                                |

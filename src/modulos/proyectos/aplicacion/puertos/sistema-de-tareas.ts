@@ -14,6 +14,11 @@ export interface CargaDeTareaRemota {
   priority: PrioridadRemota;
   status: EstadoRemoto;
   sourceGroup: string;
+  /** Id y color del proyecto, para que el calendario lo reconozca desde ambos sistemas. */
+  sourceGroupId: string;
+  sourceGroupColor: string;
+  /** Un hito no llega al calendario desde Mis Tareas: lo entrega Proyectos. */
+  kind: 'task' | 'milestone';
   externalUrl: string | null;
 }
 

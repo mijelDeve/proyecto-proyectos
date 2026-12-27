@@ -66,6 +66,9 @@ describe('sincronización con Mis Tareas', () => {
       priority: 'high',
       status: 'todo',
       sourceGroup: 'Rediseño web',
+      sourceGroupId: proyecto.id,
+      sourceGroupColor: '#f47230',
+      kind: 'task',
       externalUrl: `https://proyectos.example.com/proyectos/${proyecto.id}?vista=tareas&tarea=${t.id}`,
     });
     // Las del backlog van sin fecha
@@ -73,6 +76,13 @@ describe('sincronización con Mis Tareas', () => {
 
     // Sin cambios, no se reenvía nada
     expect(await sincronizar()).toMatchObject({ creadas: 0, actualizadas: 0 });
+  });
+
+  it('un hito llega marcado, para que el calendario no lo reciba dos veces', async () => {
+    const { nueva, sincronizar, remota } = await preparar();
+    const hito = await nueva({ titulo: 'Entrega', tipo: 'hito', fechaInicio: '2026-12-24' });
+    await sincronizar();
+    expect(remota(hito.id)?.carga.kind).toBe('milestone');
   });
 
   it('envía los cambios de la tarea y el nuevo nombre del proyecto', async () => {

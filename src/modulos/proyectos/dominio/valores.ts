@@ -25,6 +25,17 @@ export const COLORES_DE_PROYECTO = [
 ] as const;
 export type ColorDeProyecto = (typeof COLORES_DE_PROYECTO)[number];
 
+/** Los mismos de `--p-*` en globals.css (tema claro), para los sistemas que no conocen la paleta. */
+export const HEX_DE_COLOR: Record<ColorDeProyecto, string> = {
+  naranja: '#f47230',
+  aguamarina: '#00b894',
+  amarillo: '#f2a600',
+  rosa: '#ee7fac',
+  verde: '#008a17',
+  violeta: '#6a4ce2',
+  rojo: '#ec4647',
+};
+
 export const TIPOS_DE_TAREA = ['tarea', 'hito'] as const;
 export type TipoDeTarea = (typeof TIPOS_DE_TAREA)[number];
 

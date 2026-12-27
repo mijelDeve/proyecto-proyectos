@@ -15,6 +15,9 @@ const carga: CargaDeTareaRemota = {
   priority: 'high',
   status: 'todo',
   sourceGroup: 'Rediseño web',
+  sourceGroupId: 'p-1',
+  sourceGroupColor: '#f47230',
+  kind: 'task',
   externalUrl: null,
 };
 

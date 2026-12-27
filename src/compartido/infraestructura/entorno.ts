@@ -31,6 +31,12 @@ const esquema = z.object({
   PROYECTOS_URL_PUBLICA: vacioComoAusente(
     z.url({ protocol: /^https?$/, error: 'PROYECTOS_URL_PUBLICA debe ser una URL http o https.' }),
   ),
+  // Clave de solo lectura del calendario, como hash: sin ella, la API de eventos está desactivada
+  CALENDARIO_CLAVE_HASH: vacioComoAusente(
+    z
+      .string()
+      .regex(/^[0-9a-f]{64}$/i, 'CALENDARIO_CLAVE_HASH debe ser un SHA-256 en hexadecimal.'),
+  ),
 });
 
 export type Entorno = z.infer<typeof esquema>;

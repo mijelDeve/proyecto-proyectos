@@ -1,7 +1,7 @@
 import type { Reloj } from '@/compartido/dominio/reloj';
 import type { Proyecto } from '../dominio/proyecto';
 import { editarTarea, type Tarea } from '../dominio/tarea';
-import type { EstadoDeTarea, Prioridad } from '../dominio/valores';
+import { HEX_DE_COLOR, type EstadoDeTarea, type Prioridad } from '../dominio/valores';
 import type { RepositorioDeProyectos, RepositorioDeTareas } from './puertos/repositorios';
 import type {
   CargaDeTareaRemota,
@@ -56,6 +56,10 @@ const ESTADO: Record<EstadoDeTarea, EstadoRemoto> = {
 const recortar = (texto: string, maximo: number) =>
   texto.length <= maximo ? texto : `${texto.slice(0, maximo - 1).trimEnd()}…`;
 
+/** Dirección de la tarea dentro de Proyectos. */
+export const rutaDeTarea = (tarea: Tarea) =>
+  `/proyectos/${tarea.proyectoId}?vista=tareas&tarea=${tarea.id}`;
+
 /** El `externalId` de la copia: estable aunque cambie todo lo demás. */
 export const idExterno = (tarea: Tarea) => `tarea-${tarea.id}`;
 
@@ -72,9 +76,10 @@ export function cargaDe(
     priority: PRIORIDAD[proyecto.prioridad],
     status: ESTADO[tarea.estado],
     sourceGroup: recortar(proyecto.nombre, GRUPO_MAX),
-    externalUrl: urlPublica
-      ? `${urlPublica.replace(/\/+$/, '')}/proyectos/${proyecto.id}?vista=tareas&tarea=${tarea.id}`
-      : null,
+    sourceGroupId: proyecto.id,
+    sourceGroupColor: HEX_DE_COLOR[proyecto.color],
+    kind: tarea.tipo === 'hito' ? 'milestone' : 'task',
+    externalUrl: urlPublica ? `${urlPublica.replace(/\/+$/, '')}${rutaDeTarea(tarea)}` : null,
   };
 }
 

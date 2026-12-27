@@ -41,6 +41,8 @@ services:
       MIS_TAREAS_CLAVE: ${MIS_TAREAS_CLAVE:-}
       MIS_TAREAS_INTERVALO_SEGUNDOS: ${MIS_TAREAS_INTERVALO_SEGUNDOS:-60}
       PROYECTOS_URL_PUBLICA: ${PROYECTOS_URL_PUBLICA:-}
+      # Hash de la clave con la que Calendario lee los eventos (opcional)
+      CALENDARIO_CLAVE_HASH: ${CALENDARIO_CLAVE_HASH:-}
     # Sin login: por defecto solo se publica en 127.0.0.1.
     # Pon APP_BIND con la IP de tu VPN (por ejemplo, la de Tailscale) del servidor.
     ports:

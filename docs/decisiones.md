@@ -154,16 +154,18 @@ El sistema de tareas mensuales es **Mis Tareas** (`proyecto-organizacion-diaria`
 
 Cada tarea del proyecto, hitos y backlog incluidos, tiene una copia en Mis Tareas:
 
-| Mis Tareas    | Proyectos                                                                          |
-| ------------- | ---------------------------------------------------------------------------------- |
-| `externalId`  | `tarea-<id>`                                                                       |
-| `title`       | título                                                                             |
-| `description` | descripción, recortada a 2000 caracteres                                           |
-| `dueDate`     | fecha de fin; `null` en el backlog                                                 |
-| `priority`    | prioridad del proyecto (`baja/media/alta` → `low/medium/high`)                     |
-| `status`      | `por_hacer` y `bloqueada` → `todo`, `en_curso` → `in_progress`, `hecha` → `done`   |
-| `sourceGroup` | nombre del proyecto: Mis Tareas lo muestra en la etiqueta y permite filtrar por él |
-| `externalUrl` | enlace a la tarea si se define `PROYECTOS_URL_PUBLICA`                             |
+| Mis Tareas                          | Proyectos                                                                                 |
+| ----------------------------------- | ----------------------------------------------------------------------------------------- |
+| `externalId`                        | `tarea-<id>`                                                                              |
+| `title`                             | título                                                                                    |
+| `description`                       | descripción, recortada a 2000 caracteres                                                  |
+| `dueDate`                           | fecha de fin; `null` en el backlog                                                        |
+| `priority`                          | prioridad del proyecto (`baja/media/alta` → `low/medium/high`)                            |
+| `status`                            | `por_hacer` y `bloqueada` → `todo`, `en_curso` → `in_progress`, `hecha` → `done`          |
+| `sourceGroup`                       | nombre del proyecto: Mis Tareas lo muestra en la etiqueta y permite filtrar por él        |
+| `externalUrl`                       | enlace a la tarea si se define `PROYECTOS_URL_PUBLICA`                                    |
+| `sourceGroupId`, `sourceGroupColor` | id del proyecto y su color en hexadecimal, para el calendario                             |
+| `kind`                              | `milestone` en los hitos; `task` en lo demás. Mis Tareas no envía los hitos al calendario |
 
 - Archivar una tarea, o su proyecto, la **elimina** en Mis Tareas. Si se desarchiva, se vuelve a crear.
 - Renombrar el proyecto actualiza el `sourceGroup` de todas sus tareas.
@@ -201,3 +203,15 @@ Cada aplicación tiene su propio compose. Mis Tareas crea la red `mis-tareas-api
 ### Arquitectura
 
 `src/instrumentation.ts` es un elemento nuevo de ESLint (`arranque`) que solo puede importar la composición. Se declara con `mode: 'file'`, la única forma que este plugin admite para un elemento de un solo archivo; el plugin avisa de que está obsoleto. Esto no relaja ninguna regla existente.
+
+## API de eventos para el calendario
+
+`GET /api/v1/eventos?desde&hasta&cursor` (§10.2), solo lectura. Contrato en `CALENDARIO.md` §6 de `sistema-calendario`.
+
+- **Qué entrega:** los hitos y la fecha límite de los proyectos (`entrega`). Las reuniones y los cobros se suman cuando existan. Las tareas comunes no: el calendario las recibe de Mis Tareas, que sabe en qué día se planean.
+- **`proyecto: { id, nombre, color }`** en cada evento. Es un campo más que los de §10.2. El `id` es el mismo que se envía a Mis Tareas.
+- **Estado:** un hito `hecha` o la entrega de un proyecto `terminado` llega como `realizada`; lo de un proyecto `cancelado`, como `cancelada`; lo demás, como `programada`. Lo archivado no se envía.
+- **`modificadoDesde`** de §10.2 no se implementó: el calendario pide siempre el rango completo.
+- **`enlace`** es relativo a la dirección de Proyectos. El calendario ya la conoce y solo acepta enlaces hacia ella.
+- **Clave:** una sola, para el calendario, guardada como SHA-256 en `CALENDARIO_CLAVE_HASH`. Una clave aleatoria de 256 bits no necesita un hash lento. Sin la variable, la API responde `401`.
+- **Orden al desplegar:** primero Mis Tareas y después Proyectos. Una versión anterior de Mis Tareas ignora `kind`, `sourceGroupId` y `sourceGroupColor`, y Proyectos no los reenvía hasta que la tarea cambie.
