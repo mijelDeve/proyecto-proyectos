@@ -4,6 +4,7 @@ import { CalendarRangeIcon, FolderIcon, SunIcon, UsersIcon, type LucideIcon } fr
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Punto } from './punto';
+import { SelectorSistemas } from './selector-de-sistemas';
 import { cn } from './utilidades';
 
 const DESTINOS: { href: string; etiqueta: string; icono: LucideIcon }[] = [
@@ -24,9 +25,12 @@ export function Navegacion({ proyectos }: { proyectos: ProyectoDeNavegacion[] })
   return (
     <>
       <aside className="border-borde bg-superficie sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col gap-6 overflow-y-auto border-r px-3 py-5 lg:flex">
-        <Link href="/" className="px-2 text-base font-semibold">
-          Proyectos
-        </Link>
+        <div className="flex items-center justify-between pl-2">
+          <Link href="/" className="text-base font-semibold">
+            Proyectos
+          </Link>
+          <SelectorSistemas className="-my-2" />
+        </div>
         <nav aria-label="Principal" className="flex flex-col gap-0.5">
           {DESTINOS.map(({ href, etiqueta, icono: Icono }) => (
             <Link

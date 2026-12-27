@@ -108,8 +108,8 @@ Las superficies son planas. Hay sombra solo en lo que flota sobre el contenido:
 
 ## Estructura
 
-- **Móvil:** navegación inferior fija con cinco destinos (Hoy, Proyectos, Línea de tiempo, Reuniones, Clientes), con icono y texto, respetando `safe-area-inset-bottom`. El botón «Nueva tarea» vive en la cabecera de cada pantalla. Formularios en panel inferior.
-- **Escritorio (≥ 1024 px):** barra lateral de 232 px con los mismos destinos y la lista de proyectos activos (punto + nombre). Formularios en panel lateral o diálogo.
+- **Móvil:** navegación inferior fija con cinco destinos (Hoy, Proyectos, Línea de tiempo, Reuniones, Clientes), con icono y texto, respetando `safe-area-inset-bottom`. El botón «Nueva tarea» vive en la cabecera de cada pantalla, junto al botón de sistemas (salta a las otras apps del homelab). Formularios en panel inferior.
+- **Escritorio (≥ 1024 px):** barra lateral de 232 px con los mismos destinos y la lista de proyectos activos (punto + nombre). Junto al título, el botón de sistemas. Formularios en panel lateral o diálogo.
 - **Gantt en móvil:** lista cronológica por semanas con barras de avance; el Gantt compacto queda como alternativa con desplazamiento táctil dentro de su contenedor.
 
 ## Movimiento

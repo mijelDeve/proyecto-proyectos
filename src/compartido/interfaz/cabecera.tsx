@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { SelectorSistemas } from './selector-de-sistemas';
 
 /** Título de la pantalla, subtítulo y acciones a la derecha. */
 export function Cabecera({
@@ -20,7 +21,11 @@ export function Cabecera({
           <div className="text-secundario mt-0.5 text-sm tabular-nums">{subtitulo}</div>
         )}
       </div>
-      {acciones && <div className="flex shrink-0 items-center gap-2">{acciones}</div>}
+      <div className="flex shrink-0 items-center gap-2">
+        {acciones}
+        {/* En escritorio está en la barra lateral */}
+        <SelectorSistemas className="-mr-2 lg:hidden" />
+      </div>
     </header>
   );
 }
